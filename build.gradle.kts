@@ -41,6 +41,9 @@ buildscript {
             url = uri("https://maven.fabricmc.net/")
         }
         mavenCentral()
+        maven(url = "https://central.sonatype.com/repository/maven-snapshots/") {
+            name = "sonatype-central-snapshots"
+        }
     }
 
     dependencies {
@@ -54,9 +57,9 @@ buildscript {
     }
 }
 
-val minecraftVersion = "26.3"
-val serverUrl = "https://piston-data.mojang.com/v1/objects/33680f5f2ac32864d6d7cf5e56a705fdb3e05f4c/server.jar"
-val serverChecksum = "33680f5f2ac32864d6d7cf5e56a705fdb3e05f4c"
+val minecraftVersion = "26.4.1"
+val serverChecksum = "20079a472e74225dc17f924ae69eb7710b372f58"
+val serverUrl = "https://piston-data.mojang.com/v1/objects/$serverChecksum/server.jar"
 val serverJar: Provider<RegularFile> = layout.buildDirectory.file("$minecraftVersion.jar")
 val serverDir: Provider<Directory> = layout.buildDirectory.dir("$minecraftVersion/artifacts")
 val serverSrc: Provider<RegularFile> = layout.buildDirectory.file("$minecraftVersion/src.jar")

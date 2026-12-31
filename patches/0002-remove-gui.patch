@@ -31,10 +31,10 @@ OTHER DEALINGS IN THE SOFTWARE.
 For more information, please refer to <https://unlicense.org>
 
 diff --git a/net/minecraft/server/dedicated/DedicatedServer.java b/net/minecraft/server/dedicated/DedicatedServer.java
-index 27dd0c7923c6dc4b79d9f7c31de623ab7f2b0cc1c2b7e08b973393957123e2d0..4484b3a437985fbd028d99714a9bf242b7b92a1f697ccca92be5714a09dd49e3 100644
+index b4578d838d86ded9e80463b6b4d6d9a724ac7484392a00f5833536da4e8b2a1b..be7ec72bb4a2d25a37d1dd9624c521f73d394662071cc6bcdc7a4d3ef913a655 100644
 --- a/net/minecraft/server/dedicated/DedicatedServer.java
 +++ b/net/minecraft/server/dedicated/DedicatedServer.java
-@@ -36,7 +36,7 @@ import net.minecraft.server.ServerInterface;
+@@ -38,7 +38,7 @@ import net.minecraft.server.ServerInterface;
  import net.minecraft.server.ServerLinks;
  import net.minecraft.server.Services;
  import net.minecraft.server.WorldStem;
@@ -43,7 +43,7 @@ index 27dd0c7923c6dc4b79d9f7c31de623ab7f2b0cc1c2b7e08b973393957123e2d0..4484b3a4
  import net.minecraft.server.jsonrpc.ManagementServer;
  import net.minecraft.server.level.ServerLevel;
  import net.minecraft.server.level.ServerPlayer;
-@@ -81,7 +81,7 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface
+@@ -84,7 +84,7 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface
      private final RconConsoleSource rconConsoleSource;
      private @Nullable RconThread rconThread;
      private final DedicatedServerSettings settings;
@@ -52,7 +52,7 @@ index 27dd0c7923c6dc4b79d9f7c31de623ab7f2b0cc1c2b7e08b973393957123e2d0..4484b3a4
      private final @Nullable ServerTextFilter serverTextFilter;
      private @Nullable RemoteSampleLogger tickTimeLogger;
      private boolean isTickTimeLoggingEnabled;
-@@ -462,9 +462,11 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface
+@@ -465,9 +465,11 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface
              this.serverTextFilter.close();
          }
  
@@ -67,7 +67,7 @@ index 27dd0c7923c6dc4b79d9f7c31de623ab7f2b0cc1c2b7e08b973393957123e2d0..4484b3a4
  
          if (this.rconThread != null) {
              this.rconThread.stop();
-@@ -561,9 +563,11 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface
+@@ -569,9 +571,11 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface
      }
  
      public void showGui() {
@@ -83,14 +83,12 @@ index 27dd0c7923c6dc4b79d9f7c31de623ab7f2b0cc1c2b7e08b973393957123e2d0..4484b3a4
  
      public int spawnProtectionRadius() {
 diff --git a/net/minecraft/server/gui/MinecraftServerGui.java b/net/minecraft/server/gui/MinecraftServerGui.java
-deleted file mode 100644
-index 5242f88eba9518549659f1f71df481e5b4035e8f8f1e116f130095466ca72dba..0000000000000000000000000000000000000000000000000000000000000000
+index ed5da5eb55d3358fee177bc7365ca0ff7893bb6862846d5490684aabb23cd838..473a0f4c3be8a93681a267e3b1e9a7dcda1185436fe141f7749120a303721813 100644
 --- a/net/minecraft/server/gui/MinecraftServerGui.java
-+++ /dev/null
++++ b/net/minecraft/server/gui/MinecraftServerGui.java
 @@ -1,177 +0,0 @@
 -package net.minecraft.server.gui;
 -
--import com.google.common.collect.Lists;
 -import com.mojang.logging.LogQueues;
 -import com.mojang.logging.LogUtils;
 -import java.awt.BorderLayout;
@@ -100,6 +98,7 @@ index 5242f88eba9518549659f1f71df481e5b4035e8f8f1e116f130095466ca72dba..00000000
 -import java.awt.event.FocusEvent;
 -import java.awt.event.WindowAdapter;
 -import java.awt.event.WindowEvent;
+-import java.util.ArrayList;
 -import java.util.Collection;
 -import java.util.concurrent.atomic.AtomicBoolean;
 -import javax.swing.JComponent;
@@ -127,7 +126,7 @@ index 5242f88eba9518549659f1f71df481e5b4035e8f8f1e116f130095466ca72dba..00000000
 -    private static final String SHUTDOWN_TITLE = "Minecraft server - shutting down!";
 -    private final DedicatedServer server;
 -    private Thread logAppenderThread;
--    private final Collection<Runnable> finalizers = Lists.newArrayList();
+-    private final Collection<Runnable> finalizers = new ArrayList<>();
 -    private final AtomicBoolean isClosing = new AtomicBoolean();
 -
 -    public static MinecraftServerGui showFrameFor(final DedicatedServer server) {
@@ -202,7 +201,7 @@ index 5242f88eba9518549659f1f71df481e5b4035e8f8f1e116f130095466ca72dba..00000000
 -        chatField.addActionListener(event -> {
 -            String text = chatField.getText().trim();
 -            if (!text.isEmpty()) {
--                this.server.handleConsoleInput(text, this.server.createCommandSourceStack());
+-                this.server.handleConsoleInput(text);
 -            }
 -
 -            chatField.setText("");

@@ -31,10 +31,10 @@ OTHER DEALINGS IN THE SOFTWARE.
 For more information, please refer to <https://unlicense.org>
 
 diff --git a/net/minecraft/server/Bootstrap.java b/net/minecraft/server/Bootstrap.java
-index 28ef42c1ca6ea6e46e9a481664d194d49b2e785f59ca0fb7a6fbe0afee97766d..ed95974941aefc5ccba407972a4600aace85474ced7fa720685b9aa438580b79 100644
+index 228ada220c5af4ec6c49bc522ebbdec3d1f9d8bcd061ac1ef282c5810048b2ce..b08f4908e858ac358acbf0612b0baf483ca869b86224ced36b018a1e4c3986fe 100644
 --- a/net/minecraft/server/Bootstrap.java
 +++ b/net/minecraft/server/Bootstrap.java
-@@ -136,13 +136,15 @@ public class Bootstrap {
+@@ -139,13 +139,15 @@ public class Bootstrap {
      }
  
      private static void wrapStreams() {
@@ -58,10 +58,10 @@ index 28ef42c1ca6ea6e46e9a481664d194d49b2e785f59ca0fb7a6fbe0afee97766d..ed959749
  
      public static void realStdoutPrintln(final String string) {
 diff --git a/net/minecraft/server/Main.java b/net/minecraft/server/Main.java
-index ed3d6e5056015903759eb22bc05383dc1fda0ac4e53be343c5ef2fce52254fc3..49436546fffb2455e404cdeba8f245e2ab3f73c41fdff3079438d9c1a4e1f2b1 100644
+index 7a2c41c88e8e97a586c15595d7f17b2d147ee611196df5f214445b746bf58f8c..6d4aacd3ca7de60ef37451bd049121de0c3422ed6bc6950a69143be4e9328ed7 100644
 --- a/net/minecraft/server/Main.java
 +++ b/net/minecraft/server/Main.java
-@@ -123,6 +123,7 @@ public class Main {
+@@ -124,6 +124,7 @@ public class Main {
  
              if (!eula.hasAgreedToEULA()) {
                  LOGGER.info("You need to agree to the EULA in order to run the server. Go to eula.txt for more info.");
@@ -69,7 +69,7 @@ index ed3d6e5056015903759eb22bc05383dc1fda0ac4e53be343c5ef2fce52254fc3..49436546
                  return;
              }
  
-@@ -258,6 +259,7 @@ public class Main {
+@@ -262,6 +263,7 @@ public class Main {
                  @Override
                  public void run() {
                      dedicatedServer.halt(true);
@@ -78,10 +78,10 @@ index ed3d6e5056015903759eb22bc05383dc1fda0ac4e53be343c5ef2fce52254fc3..49436546
              };
              shutdownThread.setUncaughtExceptionHandler(new DefaultUncaughtExceptionHandler(LOGGER));
 diff --git a/net/minecraft/server/dedicated/DedicatedServer.java b/net/minecraft/server/dedicated/DedicatedServer.java
-index 01f54a384580240649e65213199506cf30644e1d26643c22ac6dcea5fc1f62a6..27dd0c7923c6dc4b79d9f7c31de623ab7f2b0cc1c2b7e08b973393957123e2d0 100644
+index d981e96d371a1a6a98e225d65f07fe3f58caea16bdfc493361220bd5995454fe..b4578d838d86ded9e80463b6b4d6d9a724ac7484392a00f5833536da4e8b2a1b 100644
 --- a/net/minecraft/server/dedicated/DedicatedServer.java
 +++ b/net/minecraft/server/dedicated/DedicatedServer.java
-@@ -166,6 +166,22 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface
+@@ -170,6 +170,22 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface
  
      @Override
      protected boolean initServer() throws IOException {
