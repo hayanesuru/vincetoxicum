@@ -230,9 +230,6 @@ public final class Datagen {
                 if (t.isSource()) {
                     b.append("_s");
                 }
-                if (t.getValue(FlowingFluid.FALLING)) {
-                    b.append("_f");
-                }
                 b.append('_');
                 b.append(ih(t.getAmount()));
             }
@@ -246,11 +243,6 @@ public final class Datagen {
         writeHead(b, "fluid_state_level", INTEGER, Fluid.FLUID_STATE_REGISTRY.size());
         for (var f : Fluid.FLUID_STATE_REGISTRY) {
             b.append(ih(f.getAmount()));
-            b.append(NL);
-        }
-        writeHead(b, "fluid_state_falling", INTEGER, Fluid.FLUID_STATE_REGISTRY.size());
-        for (var f : Fluid.FLUID_STATE_REGISTRY) {
-            b.append(f.isEmpty() ? '0' : f.getValue(FlowingFluid.FALLING) ? '1' : '0');
             b.append(NL);
         }
         writeHead(b, "fluid_state_to_fluid", INTEGER, Fluid.FLUID_STATE_REGISTRY.size());

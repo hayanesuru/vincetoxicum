@@ -31,18 +31,39 @@ OTHER DEALINGS IN THE SOFTWARE.
 For more information, please refer to <https://unlicense.org>
 
 diff --git a/com/mojang/authlib/services/MinecraftServicesSessionService.java b/com/mojang/authlib/services/MinecraftServicesSessionService.java
-index 4495669d2d35b7d163e5a7b6df31f9390f8ea8c32479349f85fe26145cb6888a..25869f5cdf8177aeffb9b86273a7b94b7ff2f3d12aaf17c8e3e83d11e33fa73f 100644
+index 4495669d2d35b7d163e5a7b6df31f9390f8ea8c32479349f85fe26145cb6888a..659110571793988e53d7125446601e100b4bd16bcb9c0bdb66d31b83ebc204fe 100644
 --- a/com/mojang/authlib/services/MinecraftServicesSessionService.java
 +++ b/com/mojang/authlib/services/MinecraftServicesSessionService.java
-@@ -178,8 +178,6 @@ public class MinecraftServicesSessionService implements SessionService {
-                 );
-             case SIGNED:
-                 return property.value();
+@@ -167,20 +167,15 @@ public class MinecraftServicesSessionService implements SessionService {
+ 
+     @Override
+     public String getSecurePropertyValue(Property property) throws InsecurePublicKeyException {
+-        switch (this.getPropertySignatureState(property)) {
+-            case UNSIGNED:
+-                throw new InsecurePublicKeyException.MissingException(
+-                    "Missing signature from \"" + property.name() + "\""
+-                );
+-            case INVALID:
+-                throw new InsecurePublicKeyException.InvalidException(
+-                    "Property \"" + property.name() + "\" has been tampered with (signature invalid)"
+-                );
+-            case SIGNED:
+-                return property.value();
 -            default:
 -                throw new MatchException(null, null);
-         }
+-        }
++        return switch (this.getPropertySignatureState(property)) {
++            case UNSIGNED -> throw new InsecurePublicKeyException.MissingException(
++                "Missing signature from \"" + property.name() + "\""
++            );
++            case INVALID -> throw new InsecurePublicKeyException.InvalidException(
++                "Property \"" + property.name() + "\" has been tampered with (signature invalid)"
++            );
++            case SIGNED -> property.value();
++        };
      }
  
+     private SignatureState getPropertySignatureState(Property property) {
 diff --git a/com/mojang/datafixers/FieldFinder.java b/com/mojang/datafixers/FieldFinder.java
 index 2abf11c8462e4aab6ec31d7434f34b78225f27744547aa2300089d9ea530498e..cd1f10927e1abb12dd81ef9d82fb734b7a5a56a07ae3385c6107b52170b8e1a7 100644
 --- a/com/mojang/datafixers/FieldFinder.java
@@ -1166,6 +1187,19 @@ index a40c3421ee3c3554d2266b8ebb2d94961b70fbfdb5774fe5b71f0517cfe0a5e9..a4fc3bc1
                                  return input;
                              }, ops, prefix);
                              e1.encode(v1, ops, prefix);
+diff --git a/net/minecraft/advancements/predicates/MinMaxBounds.java b/net/minecraft/advancements/predicates/MinMaxBounds.java
+index ee8002ad460658da2a902fe3e60a44093a7b5629430219a4a0353254f4b59b19..9a6c4a768ea03fdd2489b8a46d257d03251708dc2cee8ee302fd4e46ff3b6f0a 100644
+--- a/net/minecraft/advancements/predicates/MinMaxBounds.java
++++ b/net/minecraft/advancements/predicates/MinMaxBounds.java
+@@ -87,7 +87,7 @@ public interface MinMaxBounds<T extends Comparable<T>> {
+         }
+ 
+         public static <T extends Comparable<T>> MinMaxBounds.Bounds<T> any() {
+-            return new MinMaxBounds.Bounds<>(Optional.empty(), Optional.empty());
++            return new MinMaxBounds.Bounds<T>(Optional.empty(), Optional.empty());
+         }
+ 
+         public static <T extends Comparable<T>> MinMaxBounds.Bounds<T> exactly(final T value) {
 diff --git a/net/minecraft/advancements/predicates/entity/EntityFlagsPredicate.java b/net/minecraft/advancements/predicates/entity/EntityFlagsPredicate.java
 index 4ca9ac7566dc0475bcb66de4ac93bab0d4d8d2db55a436b48b8b1c08d24f3a5a..b0bdbde0905993885a21199e4fee6b212e85d65e4f169719686162a18f2f9a40 100644
 --- a/net/minecraft/advancements/predicates/entity/EntityFlagsPredicate.java
@@ -1199,6 +1233,32 @@ index 603c101d87ba13b9272fedee4b07cd7cd82e5f09b092573558c031296a6602fd..35071427
                                  .optionalFieldOf("value", MinMaxBounds.Ints.ANY)
                                  .forGetter(PlayerPredicate.StatMatcher::range)
                          )
+diff --git a/net/minecraft/commands/ParseBox.java b/net/minecraft/commands/ParseBox.java
+index 5c664f91764e96e27743fbb30c407e617f64aa581171fa1a0ef4efeb55b5affa..6dede7e37e76eaa23bd380a5bd8e41f0fd54a40c14150f23b34bf91e398fe5ad 100644
+--- a/net/minecraft/commands/ParseBox.java
++++ b/net/minecraft/commands/ParseBox.java
+@@ -104,7 +104,7 @@ public class ParseBox extends CommandBox<ParseContext> {
+         public ContextChain<CommandSourceStack> unpack() throws CommandSyntaxException {
+             Commands.validateParseResults(this.parseResults);
+             CommandContext<ParseContext> parsedContext = this.parseResults.getContext().build(this.commandString);
+-            CommandContext<CommandSourceStack> originalTypeContext = parsedContext;
++            CommandContext<CommandSourceStack> originalTypeContext = (CommandContext)parsedContext;
+             return ContextChain.tryFlatten(originalTypeContext)
+                 .orElseThrow(
+                     () -> {
+diff --git a/net/minecraft/commands/arguments/SerializableArgument.java b/net/minecraft/commands/arguments/SerializableArgument.java
+index 3ae0319acece3b6b0ac8abefae90b05e1fac2d9d41429e3504b27c39a7926a21..e3823a55b221d4f9e9a3036300d88d962ccb1ed861265c6ea9b0219f69d46904 100644
+--- a/net/minecraft/commands/arguments/SerializableArgument.java
++++ b/net/minecraft/commands/arguments/SerializableArgument.java
+@@ -65,7 +65,7 @@ public interface SerializableArgument<T> {
+         ) {
+             if (context.getSource() instanceof SuggestionContext) {
+                 try {
+-                    return this.argument().listSuggestions(context, builder);
++                    return this.argument().listSuggestions((CommandContext<? extends SuggestionContext>)context, builder);
+                 } catch (CommandSyntaxException e) {
+                     return Suggestions.empty();
+                 }
 diff --git a/net/minecraft/commands/execution/tasks/BuildContexts.java b/net/minecraft/commands/execution/tasks/BuildContexts.java
 index 71a5b0c0b5d7c4b92305e7aad0acc53fd2170d619f600b503777d9da278273a8..36205d1f974dc60cff29cafcac553bc647ac900db0f2b9c782facc1265d2e874 100644
 --- a/net/minecraft/commands/execution/tasks/BuildContexts.java
@@ -1226,6 +1286,40 @@ index 71a5b0c0b5d7c4b92305e7aad0acc53fd2170d619f600b503777d9da278273a8..36205d1f
                  ExecutionControl<T> executionControl = ExecutionControl.create(context, frame);
  
                  for (T executionSource : currentSources) {
+diff --git a/net/minecraft/commands/suggestions/CustomSuggestion.java b/net/minecraft/commands/suggestions/CustomSuggestion.java
+index da74362ad64ce93a9a4b93773f59defd56f4e367315efeae371e3d6d19b76e6c..ba2ba1ec12f947b3e2f0641273d638845dd6f7505fb931dd0e1df6858e1b22cd 100644
+--- a/net/minecraft/commands/suggestions/CustomSuggestion.java
++++ b/net/minecraft/commands/suggestions/CustomSuggestion.java
+@@ -36,14 +36,14 @@ public sealed interface CustomSuggestion permits SerializableCustomSuggestion, S
+             final CommandContext<T> context, final SuggestionsBuilder builder
+         ) throws CommandSyntaxException {
+             if (context.getSource() instanceof SuggestionContext) {
+-                return this.suggestion.generate(context, builder);
++                return this.suggestion.generate((CommandContext<? extends SuggestionContext>)context, builder);
+             } else {
+                 throw new UnsupportedOperationException("Invalid context: " + context.getSource());
+             }
+         }
+ 
+         public <S extends SuggestionContext> CustomSuggestion.BrigadierWrapper<S> cast() {
+-            return this;
++            return (BrigadierWrapper<S>)this;
+         }
+     }
+ }
+diff --git a/net/minecraft/core/HolderGetter.java b/net/minecraft/core/HolderGetter.java
+index 054ebebb8c15f35bdf12e6cfc38249c4ca6f25e94ed748474eaae53396ca706a..7e974e08858698fb6d72cedb32eb4fb5d638181906615e6eec7a97e476c59f63 100644
+--- a/net/minecraft/core/HolderGetter.java
++++ b/net/minecraft/core/HolderGetter.java
+@@ -33,7 +33,7 @@ public interface HolderGetter<T> extends HolderOwner<T> {
+     }
+ 
+     default Iterable<Holder<T>> getTagOrEmpty(final TagKey<T> id) {
+-        return DataFixUtils.orElse(this.get(id), List.<T>of());
++        return DataFixUtils.orElse(this.get(id), List.of());
+     }
+ 
+     interface Provider {
 diff --git a/net/minecraft/core/component/DataComponentPatch.java b/net/minecraft/core/component/DataComponentPatch.java
 index cd23aed43763edc0cf5a195354c3d32f6b92aa642834bb327bfa33b3287d18ea..a0aa107f428d1f6fd76944e7a722c3cd5c202e5bc3f93e7fd2b889456b52b23d 100644
 --- a/net/minecraft/core/component/DataComponentPatch.java
@@ -1286,6 +1380,19 @@ index 2c881b4c67e69d1fbdc01dbb73018b64bb637dc9d7bd6fdb960bf98f91ade6da..cb45363b
 +                return map.entrySet().stream().<DataComponentPredicate.Single<?>>map(DataComponentPredicate.Single::fromEntry).toList();
              }
          );
+ 
+diff --git a/net/minecraft/core/registries/BuiltinRegistryBuilder.java b/net/minecraft/core/registries/BuiltinRegistryBuilder.java
+index 03ab27f5613372ac14154aef501943e31d4065dd00d349871b2e6e643b507aa2..9f19ad3b316a230ff9aa373423a662a89bf7814a95f8a945632fedc435504efa 100644
+--- a/net/minecraft/core/registries/BuiltinRegistryBuilder.java
++++ b/net/minecraft/core/registries/BuiltinRegistryBuilder.java
+@@ -66,7 +66,7 @@ public class BuiltinRegistryBuilder {
+         this.loaders.add(() -> {
+             loader.run(registry);
+         });
+-        this.registry.register((ResourceKey<WritableRegistry<?>>)name, registry, RegistrationInfo.BUILT_IN);
++        this.registry.register((ResourceKey<WritableRegistry<?>>)(ResourceKey)name, registry, RegistrationInfo.BUILT_IN);
+         return registry;
+     }
  
 diff --git a/net/minecraft/core/registries/codec/HolderSetCodec.java b/net/minecraft/core/registries/codec/HolderSetCodec.java
 index 62b263988197e4a947f2c5f2125171dd85a4c47e80ca57b3220de609297f3fa6..a57f627b29dcf5860526a7965100213bf37a1826c0590a6293fb262f8d0cdf77 100644
@@ -1368,6 +1475,18 @@ index 3bf1ffbe0941830b4a134bb2f348146aad4c9abfb35cdbaa019fab870de810f7..886c4301
              };
          } else {
              return Optional.empty();
+diff --git a/net/minecraft/network/chat/FilterMask.java b/net/minecraft/network/chat/FilterMask.java
+index 4ce21c0758c7dcdc853a9a1f93651328a1754c71c5e20af82e4f63cc720d2db6..c4e4823e4376e6968ea48a2d3a7b38239088c1b73ab49c4ccc50273dc6de7085 100644
+--- a/net/minecraft/network/chat/FilterMask.java
++++ b/net/minecraft/network/chat/FilterMask.java
+@@ -88,7 +88,6 @@ public class FilterMask {
+                     int var6 = nextIndex < 0 ? text.length() : nextIndex;
+                     if (var6 == previousIndex) {
+                         yield result;
+-                        break;
+                     }
+ 
+                     if (filtered) {
 diff --git a/net/minecraft/network/codec/StreamCodec.java b/net/minecraft/network/codec/StreamCodec.java
 index 73358e08ea35dc1d05b70dfc5d38d35600d32f995b63aa6659d9e7e4d5d8f4ce..8bd4ad6d987081f5ea60d00cf0e0447fc140b706e344417d8db7b6bcdd1d3649 100644
 --- a/net/minecraft/network/codec/StreamCodec.java
@@ -1766,6 +1885,18 @@ index 984145c9e5821c04f3cacf358a79aa05274ce0831a2d652badf3c8ec57027b5f..9296ec65
 -            return type == this.type ? Optional.of(this.value) : Optional.empty();
 +            return type == this.type ? Optional.of((U)this.value) : Optional.empty();
          }
+     }
+ }
+diff --git a/net/minecraft/server/permissions/PermissionProviderCheck.java b/net/minecraft/server/permissions/PermissionProviderCheck.java
+index 0864add2fbff057d33678c69f95efac7eb245f14d1df19a4c0bb4634b939420e..6340bf9e00a45a4b8fe28417f618b76a3de7eafb3e4bac03495111ba0ae03891 100644
+--- a/net/minecraft/server/permissions/PermissionProviderCheck.java
++++ b/net/minecraft/server/permissions/PermissionProviderCheck.java
+@@ -12,6 +12,6 @@ public record PermissionProviderCheck<T extends PermissionSetSupplier>(Permissio
+     }
+ 
+     public <S extends PermissionSetSupplier> PermissionProviderCheck<S> cast() {
+-        return this;
++        return (PermissionProviderCheck<S>)this;
      }
  }
 diff --git a/net/minecraft/util/AbstractListBuilder.java b/net/minecraft/util/AbstractListBuilder.java
@@ -2893,6 +3024,19 @@ index 0fb23cad1a23575ded9b450bb81fa675bcdbfbbcd1ac16c549649dd3c6f9e453..379ceea0
          })) {
              hitSomething |= attacker.stabAttack(
                  hand, hitResult.getEntity(), damage, true, this.dealsKnockback, this.dismounts
+diff --git a/net/minecraft/world/item/crafting/RecipeHolder.java b/net/minecraft/world/item/crafting/RecipeHolder.java
+index 27b052e6b77960e873093e23cac2a1ba8acbfc71d9aff9dcc9366f32053cf513..64a90aa73d169e29fe01efff93b1ac71a8d26c69be017ec64aa68c1918c4868c 100644
+--- a/net/minecraft/world/item/crafting/RecipeHolder.java
++++ b/net/minecraft/world/item/crafting/RecipeHolder.java
+@@ -16,7 +16,7 @@ public record RecipeHolder<T extends Recipe<?>>(ResourceKey<Recipe<?>> id, T val
+     );
+ 
+     public static <T extends Recipe<?>> RecipeHolder<T> wrap(final Holder.Reference<T> holder) {
+-        ResourceKey<Recipe<?>> key = holder.key();
++        ResourceKey<Recipe<?>> key = (ResourceKey<Recipe<?>>)holder.key();
+         return new RecipeHolder<>(key, holder.value());
+     }
+ 
 diff --git a/net/minecraft/world/item/crafting/RecipeMap.java b/net/minecraft/world/item/crafting/RecipeMap.java
 index 9bbaee8ae296d0167b8664ee79b335782b58b0889011a09accba61f8ca2bc45b..120796c7a44a6665fc79c6a9d8fd0e557feebe2392d8947d29d502845a9fed16 100644
 --- a/net/minecraft/world/item/crafting/RecipeMap.java
@@ -2932,67 +3076,249 @@ index a26d30be528d3a36ae47fe4b26909b14423b7b03cae2c316ad8b873b48a38a8e..328b527e
      }
  }
 diff --git a/net/minecraft/world/level/block/BaseRailBlock.java b/net/minecraft/world/level/block/BaseRailBlock.java
-index e536bf046dc7fc0f38febf8ea7fc54d194075ba5bb4438f6947438ad56bfdbb0..934c449f5dc348121cbcebb58cbca7c12fffee824fb1e8651973791230db4fac 100644
+index e536bf046dc7fc0f38febf8ea7fc54d194075ba5bb4438f6947438ad56bfdbb0..a483b9d51c1cbd043c193a0c4550c70727a73d436a4c156b3e3dd6231b3b3841 100644
 --- a/net/minecraft/world/level/block/BaseRailBlock.java
 +++ b/net/minecraft/world/level/block/BaseRailBlock.java
-@@ -181,8 +181,6 @@ public abstract class BaseRailBlock extends Block implements SimpleWaterloggedBl
+@@ -159,84 +159,42 @@ public abstract class BaseRailBlock extends Block implements SimpleWaterloggedBl
+ 
+     protected RailShape rotate(final RailShape shape, final Rotation rotation) {
+         return switch (rotation) {
+-            case CLOCKWISE_180 -> {
+-                switch (shape) {
+-                    case ASCENDING_EAST:
+-                        yield RailShape.ASCENDING_WEST;
+-                    case ASCENDING_WEST:
+-                        yield RailShape.ASCENDING_EAST;
+-                    case ASCENDING_NORTH:
+-                        yield RailShape.ASCENDING_SOUTH;
+-                    case ASCENDING_SOUTH:
+-                        yield RailShape.ASCENDING_NORTH;
+-                    case NORTH_SOUTH:
+-                        yield RailShape.NORTH_SOUTH;
+-                    case EAST_WEST:
+-                        yield RailShape.EAST_WEST;
+-                    case SOUTH_EAST:
+-                        yield RailShape.NORTH_WEST;
+-                    case SOUTH_WEST:
+-                        yield RailShape.NORTH_EAST;
+-                    case NORTH_WEST:
+-                        yield RailShape.SOUTH_EAST;
+-                    case NORTH_EAST:
+-                        yield RailShape.SOUTH_WEST;
+-                    default:
+-                        throw new MatchException(null, null);
+-                }
+-            }
+-            case COUNTERCLOCKWISE_90 -> {
+-                switch (shape) {
+-                    case ASCENDING_EAST:
+-                        yield RailShape.ASCENDING_NORTH;
+-                    case ASCENDING_WEST:
+-                        yield RailShape.ASCENDING_SOUTH;
+-                    case ASCENDING_NORTH:
+-                        yield RailShape.ASCENDING_WEST;
+-                    case ASCENDING_SOUTH:
+-                        yield RailShape.ASCENDING_EAST;
+-                    case NORTH_SOUTH:
+-                        yield RailShape.EAST_WEST;
+-                    case EAST_WEST:
+-                        yield RailShape.NORTH_SOUTH;
+-                    case SOUTH_EAST:
+-                        yield RailShape.NORTH_EAST;
+-                    case SOUTH_WEST:
+-                        yield RailShape.SOUTH_EAST;
+-                    case NORTH_WEST:
+-                        yield RailShape.SOUTH_WEST;
+-                    case NORTH_EAST:
+-                        yield RailShape.NORTH_WEST;
+-                    default:
+-                        throw new MatchException(null, null);
+-                }
+-            }
+-            case CLOCKWISE_90 -> {
+-                switch (shape) {
+-                    case ASCENDING_EAST:
+-                        yield RailShape.ASCENDING_SOUTH;
+-                    case ASCENDING_WEST:
+-                        yield RailShape.ASCENDING_NORTH;
+-                    case ASCENDING_NORTH:
+-                        yield RailShape.ASCENDING_EAST;
+-                    case ASCENDING_SOUTH:
+-                        yield RailShape.ASCENDING_WEST;
+-                    case NORTH_SOUTH:
+-                        yield RailShape.EAST_WEST;
+-                    case EAST_WEST:
+-                        yield RailShape.NORTH_SOUTH;
+-                    case SOUTH_EAST:
+-                        yield RailShape.SOUTH_WEST;
+-                    case SOUTH_WEST:
+-                        yield RailShape.NORTH_WEST;
+-                    case NORTH_WEST:
+-                        yield RailShape.NORTH_EAST;
+-                    case NORTH_EAST:
+-                        yield RailShape.SOUTH_EAST;
+-                    default:
+-                        throw new MatchException(null, null);
+-                }
+-            }
++            case CLOCKWISE_180 -> switch (shape) {
++                case ASCENDING_EAST -> RailShape.ASCENDING_WEST;
++                case ASCENDING_WEST -> RailShape.ASCENDING_EAST;
++                case ASCENDING_NORTH -> RailShape.ASCENDING_SOUTH;
++                case ASCENDING_SOUTH -> RailShape.ASCENDING_NORTH;
++                case NORTH_SOUTH -> RailShape.NORTH_SOUTH;
++                case EAST_WEST -> RailShape.EAST_WEST;
++                case SOUTH_EAST -> RailShape.NORTH_WEST;
++                case SOUTH_WEST -> RailShape.NORTH_EAST;
++                case NORTH_WEST -> RailShape.SOUTH_EAST;
++                case NORTH_EAST -> RailShape.SOUTH_WEST;
++            };
++            case COUNTERCLOCKWISE_90 -> switch (shape) {
++                case ASCENDING_EAST -> RailShape.ASCENDING_NORTH;
++                case ASCENDING_WEST -> RailShape.ASCENDING_SOUTH;
++                case ASCENDING_NORTH -> RailShape.ASCENDING_WEST;
++                case ASCENDING_SOUTH -> RailShape.ASCENDING_EAST;
++                case NORTH_SOUTH -> RailShape.EAST_WEST;
++                case EAST_WEST -> RailShape.NORTH_SOUTH;
++                case SOUTH_EAST -> RailShape.NORTH_EAST;
++                case SOUTH_WEST -> RailShape.SOUTH_EAST;
++                case NORTH_WEST -> RailShape.SOUTH_WEST;
++                case NORTH_EAST -> RailShape.NORTH_WEST;
++            };
++            case CLOCKWISE_90 -> switch (shape) {
++                case ASCENDING_EAST -> RailShape.ASCENDING_SOUTH;
++                case ASCENDING_WEST -> RailShape.ASCENDING_NORTH;
++                case ASCENDING_NORTH -> RailShape.ASCENDING_EAST;
++                case ASCENDING_SOUTH -> RailShape.ASCENDING_WEST;
++                case NORTH_SOUTH -> RailShape.EAST_WEST;
++                case EAST_WEST -> RailShape.NORTH_SOUTH;
++                case SOUTH_EAST -> RailShape.SOUTH_WEST;
++                case SOUTH_WEST -> RailShape.NORTH_WEST;
++                case NORTH_WEST -> RailShape.NORTH_EAST;
++                case NORTH_EAST -> RailShape.SOUTH_EAST;
++            };
+             default -> shape;
+         };
+     }
+@@ -249,10 +207,6 @@ public abstract class BaseRailBlock extends Block implements SimpleWaterloggedBl
+                         yield RailShape.ASCENDING_SOUTH;
+                     case ASCENDING_SOUTH:
+                         yield RailShape.ASCENDING_NORTH;
+-                    case NORTH_SOUTH:
+-                    case EAST_WEST:
+-                    default:
+-                        yield shape;
+                     case SOUTH_EAST:
+                         yield RailShape.NORTH_EAST;
+                     case SOUTH_WEST:
+@@ -261,6 +215,10 @@ public abstract class BaseRailBlock extends Block implements SimpleWaterloggedBl
+                         yield RailShape.SOUTH_WEST;
+                     case NORTH_EAST:
                          yield RailShape.SOUTH_EAST;
-                     case NORTH_EAST:
-                         yield RailShape.SOUTH_WEST;
--                    default:
--                        throw new MatchException(null, null);
++                    case NORTH_SOUTH:
++                    case EAST_WEST:
++                    default:
++                        yield shape;
                  }
              }
-             case COUNTERCLOCKWISE_90 -> {
-@@ -207,8 +205,6 @@ public abstract class BaseRailBlock extends Block implements SimpleWaterloggedBl
-                         yield RailShape.SOUTH_WEST;
-                     case NORTH_EAST:
-                         yield RailShape.NORTH_WEST;
+             case FRONT_BACK -> {
+@@ -269,12 +227,6 @@ public abstract class BaseRailBlock extends Block implements SimpleWaterloggedBl
+                         yield RailShape.ASCENDING_WEST;
+                     case ASCENDING_WEST:
+                         yield RailShape.ASCENDING_EAST;
+-                    case ASCENDING_NORTH:
+-                    case ASCENDING_SOUTH:
+-                    case NORTH_SOUTH:
+-                    case EAST_WEST:
 -                    default:
--                        throw new MatchException(null, null);
-                 }
-             }
-             case CLOCKWISE_90 -> {
-@@ -233,8 +229,6 @@ public abstract class BaseRailBlock extends Block implements SimpleWaterloggedBl
+-                        yield shape;
+                     case SOUTH_EAST:
+                         yield RailShape.SOUTH_WEST;
+                     case SOUTH_WEST:
+@@ -283,6 +235,12 @@ public abstract class BaseRailBlock extends Block implements SimpleWaterloggedBl
                          yield RailShape.NORTH_EAST;
                      case NORTH_EAST:
-                         yield RailShape.SOUTH_EAST;
--                    default:
--                        throw new MatchException(null, null);
+                         yield RailShape.NORTH_WEST;
++                    case ASCENDING_NORTH:
++                    case ASCENDING_SOUTH:
++                    case NORTH_SOUTH:
++                    case EAST_WEST:
++                    default:
++                        yield shape;
                  }
              }
              default -> shape;
 diff --git a/net/minecraft/world/level/block/Rotation.java b/net/minecraft/world/level/block/Rotation.java
-index 1d7caff8f49719f471181d7f57212a07774467472eb488d147abe726c4852ae6..397e9b9a87674499e749f26a65f4d5c255f84641584e3d21d89e8a54c039c2d4 100644
+index 1d7caff8f49719f471181d7f57212a07774467472eb488d147abe726c4852ae6..a5e18dfbe107754679fa449b5d1755c41bd71ab66af188d23b72c4a345d30bff 100644
 --- a/net/minecraft/world/level/block/Rotation.java
 +++ b/net/minecraft/world/level/block/Rotation.java
-@@ -47,8 +47,6 @@ public enum Rotation implements StringRepresentable {
-                         yield COUNTERCLOCKWISE_90;
-                     case COUNTERCLOCKWISE_90:
-                         yield NONE;
+@@ -37,48 +37,24 @@ public enum Rotation implements StringRepresentable {
+ 
+     public Rotation getRotated(final Rotation rot) {
+         return switch (rot) {
+-            case CLOCKWISE_90 -> {
+-                switch (this) {
+-                    case NONE:
+-                        yield CLOCKWISE_90;
+-                    case CLOCKWISE_90:
+-                        yield CLOCKWISE_180;
+-                    case CLOCKWISE_180:
+-                        yield COUNTERCLOCKWISE_90;
+-                    case COUNTERCLOCKWISE_90:
+-                        yield NONE;
 -                    default:
 -                        throw new MatchException(null, null);
-                 }
-             }
-             case CLOCKWISE_180 -> {
-@@ -61,8 +59,6 @@ public enum Rotation implements StringRepresentable {
-                         yield NONE;
-                     case COUNTERCLOCKWISE_90:
-                         yield CLOCKWISE_90;
+-                }
+-            }
+-            case CLOCKWISE_180 -> {
+-                switch (this) {
+-                    case NONE:
+-                        yield CLOCKWISE_180;
+-                    case CLOCKWISE_90:
+-                        yield COUNTERCLOCKWISE_90;
+-                    case CLOCKWISE_180:
+-                        yield NONE;
+-                    case COUNTERCLOCKWISE_90:
+-                        yield CLOCKWISE_90;
 -                    default:
 -                        throw new MatchException(null, null);
-                 }
-             }
-             case COUNTERCLOCKWISE_90 -> {
-@@ -75,8 +71,6 @@ public enum Rotation implements StringRepresentable {
-                         yield CLOCKWISE_90;
-                     case COUNTERCLOCKWISE_90:
-                         yield CLOCKWISE_180;
+-                }
+-            }
+-            case COUNTERCLOCKWISE_90 -> {
+-                switch (this) {
+-                    case NONE:
+-                        yield COUNTERCLOCKWISE_90;
+-                    case CLOCKWISE_90:
+-                        yield NONE;
+-                    case CLOCKWISE_180:
+-                        yield CLOCKWISE_90;
+-                    case COUNTERCLOCKWISE_90:
+-                        yield CLOCKWISE_180;
 -                    default:
 -                        throw new MatchException(null, null);
-                 }
-             }
+-                }
+-            }
++            case CLOCKWISE_90 -> switch (this) {
++                case NONE -> CLOCKWISE_90;
++                case CLOCKWISE_90 -> CLOCKWISE_180;
++                case CLOCKWISE_180 -> COUNTERCLOCKWISE_90;
++                case COUNTERCLOCKWISE_90 -> NONE;
++            };
++            case CLOCKWISE_180 -> switch (this) {
++                case NONE -> CLOCKWISE_180;
++                case CLOCKWISE_90 -> COUNTERCLOCKWISE_90;
++                case CLOCKWISE_180 -> NONE;
++                case COUNTERCLOCKWISE_90 -> CLOCKWISE_90;
++            };
++            case COUNTERCLOCKWISE_90 -> switch (this) {
++                case NONE -> COUNTERCLOCKWISE_90;
++                case CLOCKWISE_90 -> NONE;
++                case CLOCKWISE_180 -> CLOCKWISE_90;
++                case COUNTERCLOCKWISE_90 -> CLOCKWISE_180;
++            };
              default -> this;
+         };
+     }
 diff --git a/net/minecraft/world/level/block/entity/TestInstanceBlockEntity.java b/net/minecraft/world/level/block/entity/TestInstanceBlockEntity.java
 index d441e6583b4cdf60dd5a9d5179bfdfbc9b8c1e629c0cf6a05645d56fd281a306..b1fcd6ca8381d2fd3df6413eb248959cc2291bae21c47d1462fb50f680788b30 100644
 --- a/net/minecraft/world/level/block/entity/TestInstanceBlockEntity.java
