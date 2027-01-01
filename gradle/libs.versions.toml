@@ -19,6 +19,7 @@ jopt-simple = "5.0.4"
 guava = "33.8.0-jre"
 jsr305 = "3.0.2"
 slf4j-api = "2.0.20"
+jetbrains-annotations = "26.1.0"
 
 [libraries]
 asm = { module = "org.ow2.asm:asm", version.ref = "asm" }
@@ -41,6 +42,7 @@ jopt-simple = { module = "net.sf.jopt-simple:jopt-simple", version.ref = "jopt-s
 guava = { module = "com.google.guava:guava", version.ref = "guava" }
 jsr305 = { module = "com.google.code.findbugs:jsr305", version.ref = "jsr305" }
 slf4j-api = { module = "org.slf4j:slf4j-api", version.ref = "slf4j-api" }
+jetbrains-annotations = { module = "org.jetbrains:annotations", version.ref = "jetbrains-annotations" }
 
 [bundles]
 server = [
@@ -56,5 +58,6 @@ server = [
     "jopt-simple",
     "guava",
     "jsr305",
-    "slf4j-api"
+    "slf4j-api",
+    "jetbrains-annotations"
 ]
