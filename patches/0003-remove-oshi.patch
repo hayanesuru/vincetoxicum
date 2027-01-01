@@ -31,14 +31,13 @@ OTHER DEALINGS IN THE SOFTWARE.
 For more information, please refer to <https://unlicense.org>
 
 diff --git a/net/minecraft/SystemReport.java b/net/minecraft/SystemReport.java
-index 4387a91de0349c696533aa630240d9628b9bb25f1a73171a3a3928db4b1a2138..5497dc6fd08cf9ebd277f4360727c547dc742e147f4cfb4b32c5e527b9137735 100644
+index 1e79c9a985b23a15a041a187253058c68b1380e405ecf55ebfa771302962603d..535a674c17215bfb4a75a3219a352133f39fe57aeec33ad36a28f8c689ed8a18 100644
 --- a/net/minecraft/SystemReport.java
 +++ b/net/minecraft/SystemReport.java
-@@ -17,16 +17,18 @@ import java.util.function.Supplier;
+@@ -17,17 +17,19 @@ import java.util.function.Supplier;
  import java.util.stream.Collectors;
  import org.jspecify.annotations.Nullable;
  import org.slf4j.Logger;
--import oshi.SystemInfo;
 -import oshi.hardware.CentralProcessor;
 -import oshi.hardware.GlobalMemory;
 -import oshi.hardware.GraphicsCard;
@@ -48,8 +47,9 @@ index 4387a91de0349c696533aa630240d9628b9bb25f1a73171a3a3928db4b1a2138..5497dc6f
 -import oshi.hardware.CentralProcessor.ProcessorIdentifier;
 -import oshi.software.os.OSProcess;
 -import oshi.software.os.OperatingSystem;
+-import oshi.spi.SystemInfoFactory;
+-import oshi.spi.SystemInfoProvider;
 +// Haya start - remove oshi
-+// import oshi.SystemInfo;
 +// import oshi.hardware.CentralProcessor;
 +// import oshi.hardware.GlobalMemory;
 +// import oshi.hardware.GraphicsCard;
@@ -59,36 +59,38 @@ index 4387a91de0349c696533aa630240d9628b9bb25f1a73171a3a3928db4b1a2138..5497dc6f
 +// import oshi.hardware.CentralProcessor.ProcessorIdentifier;
 +// import oshi.software.os.OSProcess;
 +// import oshi.software.os.OperatingSystem;
++// import oshi.spi.SystemInfoFactory;
++// import oshi.spi.SystemInfoProvider;
 +// Haya end - remove oshi
  
  public class SystemReport {
      public static final long BYTES_PER_MEBIBYTE = 1048576L;
-@@ -90,12 +92,14 @@ public class SystemReport {
+@@ -96,12 +98,14 @@ public class SystemReport {
          this.setDetail("CPUs", () -> {
              return String.valueOf(Runtime.getRuntime().availableProcessors());
          });
 -        this.ignoreErrors("hardware", () -> {
--            this.putHardware(new SystemInfo());
+-            this.putHardware(SystemInfoFactory.create());
 -        });
 -        this.ignoreErrors("software", () -> {
--            this.putSoftware(new SystemInfo());
+-            this.putSoftware(SystemInfoFactory.create());
 -        });
 +        // Haya start - remove oshi
 +        // this.ignoreErrors("hardware", () -> {
-+        //     this.putHardware(new SystemInfo());
++        //     this.putHardware(SystemInfoFactory.create());
 +        // });
 +        // this.ignoreErrors("software", () -> {
-+        //     this.putSoftware(new SystemInfo());
++        //     this.putSoftware(SystemInfoFactory.create());
 +        // });
 +        // Haya end - remove oshi
          this.setDetail("JVM Flags", () -> {
              return printJvmFlags(arg -> {
                  return arg.startsWith("-X");
-@@ -138,28 +142,30 @@ public class SystemReport {
+@@ -144,28 +148,30 @@ public class SystemReport {
          }
      }
  
--    private void putHardware(final SystemInfo systemInfo) {
+-    private void putHardware(final SystemInfoProvider systemInfo) {
 -        HardwareAbstractionLayer hardware = systemInfo.getHardware();
 -        this.ignoreErrors("processor", () -> {
 -            this.putProcessor(hardware.getProcessor());
@@ -102,7 +104,7 @@ index 4387a91de0349c696533aa630240d9628b9bb25f1a73171a3a3928db4b1a2138..5497dc6f
 -        this.ignoreErrors("storage", this::putStorage);
 -    }
 -
--    private void putSoftware(final SystemInfo systemInfo) {
+-    private void putSoftware(final SystemInfoProvider systemInfo) {
 -        OperatingSystem os = systemInfo.getOperatingSystem();
 -        this.setDetail("Operating System Version", os::toString);
 -        this.setDetail("Process Elevated", os::isElevated);
@@ -111,7 +113,7 @@ index 4387a91de0349c696533aa630240d9628b9bb25f1a73171a3a3928db4b1a2138..5497dc6f
 -        });
 -    }
 +    // Haya start - remove oshi
-+    // private void putHardware(final SystemInfo systemInfo) {
++    // private void putHardware(final SystemInfoProvider systemInfo) {
 +    //     HardwareAbstractionLayer hardware = systemInfo.getHardware();
 +    //     this.ignoreErrors("processor", () -> {
 +    //         this.putProcessor(hardware.getProcessor());
@@ -125,7 +127,7 @@ index 4387a91de0349c696533aa630240d9628b9bb25f1a73171a3a3928db4b1a2138..5497dc6f
 +    //     this.ignoreErrors("storage", this::putStorage);
 +    // }
 +    //
-+    // private void putSoftware(final SystemInfo systemInfo) {
++    // private void putSoftware(final SystemInfoProvider systemInfo) {
 +    //     OperatingSystem os = systemInfo.getOperatingSystem();
 +    //     this.setDetail("Operating System Version", os::toString);
 +    //     this.setDetail("Process Elevated", os::isElevated);
@@ -137,7 +139,7 @@ index 4387a91de0349c696533aa630240d9628b9bb25f1a73171a3a3928db4b1a2138..5497dc6f
  
      private void ignoreErrors(final String group, final Runnable action) {
          try {
-@@ -174,118 +180,120 @@ public class SystemReport {
+@@ -180,121 +186,123 @@ public class SystemReport {
          return (float)bytes / 1048576.0F;
      }
  
@@ -250,7 +252,10 @@ index 4387a91de0349c696533aa630240d9628b9bb25f1a73171a3a3928db4b1a2138..5497dc6f
 -            return String.format(Locale.ROOT, "%.2f", sizeInMiB(process.getVirtualSize()));
 -        });
 -        this.setDetail("Process Resident Size (MiB)", () -> {
--            return String.format(Locale.ROOT, "%.2f", sizeInMiB(process.getResidentSetSize()));
+-            return String.format(Locale.ROOT, "%.2f", sizeInMiB(process.getResidentMemory()));
+-        });
+-        this.setDetail("Process Resident Private Size (MiB)", () -> {
+-            return String.format(Locale.ROOT, "%.2f", sizeInMiB(process.getPrivateResidentMemory()));
 -        });
 -    }
 +    // Haya start - remove oshi
@@ -363,7 +368,10 @@ index 4387a91de0349c696533aa630240d9628b9bb25f1a73171a3a3928db4b1a2138..5497dc6f
 +    //         return String.format(Locale.ROOT, "%.2f", sizeInMiB(process.getVirtualSize()));
 +    //     });
 +    //     this.setDetail("Process Resident Size (MiB)", () -> {
-+    //         return String.format(Locale.ROOT, "%.2f", sizeInMiB(process.getResidentSetSize()));
++    //         return String.format(Locale.ROOT, "%.2f", sizeInMiB(process.getResidentMemory()));
++    //     });
++    //     this.setDetail("Process Resident Private Size (MiB)", () -> {
++    //         return String.format(Locale.ROOT, "%.2f", sizeInMiB(process.getPrivateResidentMemory()));
 +    //     });
 +    // }
 +    // Haya end - remove oshi
@@ -371,17 +379,17 @@ index 4387a91de0349c696533aa630240d9628b9bb25f1a73171a3a3928db4b1a2138..5497dc6f
      private void putSpaceForProperty(final String env) {
          this.putSpaceForPath(env, () -> {
 diff --git a/net/minecraft/server/MinecraftServer.java b/net/minecraft/server/MinecraftServer.java
-index 871823cf94934de86f5e0de457729513abf9920b9d64bb0dc96fec60ce435577..2e9d9336f7d3d494e716e12c7105233e2d410bc57ea0b08dd9958f3a8df4bb53 100644
+index ad57078de105671b2ca87572f0863d708076385cb7be5c950873f91f5c1249b9..4af4fd15f17357a46fd5a269a181a68e48cfc9fb12363831886d21816b84160f 100644
 --- a/net/minecraft/server/MinecraftServer.java
 +++ b/net/minecraft/server/MinecraftServer.java
-@@ -2082,22 +2082,24 @@ public abstract class MinecraftServer
+@@ -2086,22 +2086,24 @@ public abstract class MinecraftServer
      }
  
      private void dumpNativeModules(final Path path) throws IOException {
 -        try (Writer output = Files.newBufferedWriter(path)) {
 -            List<NativeModuleLister.NativeModuleInfo> modules;
 -            try {
--                modules = Lists.newArrayList(NativeModuleLister.listModules());
+-                modules = new ArrayList<>(NativeModuleLister.listModules());
 -            } catch (Throwable t) {
 -                LOGGER.warn("Failed to list native modules", t);
 -                return;
@@ -398,7 +406,7 @@ index 871823cf94934de86f5e0de457729513abf9920b9d64bb0dc96fec60ce435577..2e9d9336
 +        // try (Writer output = Files.newBufferedWriter(path)) {
 +        //     List<NativeModuleLister.NativeModuleInfo> modules;
 +        //     try {
-+        //         modules = Lists.newArrayList(NativeModuleLister.listModules());
++        //         modules = new ArrayList<>(NativeModuleLister.listModules());
 +        //     } catch (Throwable t) {
 +        //         LOGGER.warn("Failed to list native modules", t);
 +        //         return;
@@ -651,21 +659,23 @@ index 47fc5e352643fc61c1b532cdd64b0d81229aa85f3e9eb7d6f71816d99a153024..971a030c
      public record NativeModuleInfo(String name, Optional<NativeModuleLister.NativeModuleVersion> version) {
          @Override
 diff --git a/net/minecraft/util/profiling/metrics/profiling/ServerMetricsSamplersProvider.java b/net/minecraft/util/profiling/metrics/profiling/ServerMetricsSamplersProvider.java
-index 3854aa0388d464cc3e3053cbfaf75737d1d1b23b22411f828206bfe6ad8e9d14..046f699a23d82ef896a66d96f86343ec8f99e424aea386c732cf3f6be0baa9c1 100644
+index fdcce6e25dba2fd7684acd69c6e3f3bb97dd83dc6348b84226a099fcd4680c70..5ab930f38bc29c38b2701029eab17813e175220a52e031541d9fe0e04d6554fc 100644
 --- a/net/minecraft/util/profiling/metrics/profiling/ServerMetricsSamplersProvider.java
 +++ b/net/minecraft/util/profiling/metrics/profiling/ServerMetricsSamplersProvider.java
-@@ -19,8 +19,8 @@ import net.minecraft.util.profiling.metrics.MetricSampler;
+@@ -19,9 +19,9 @@ import net.minecraft.util.profiling.metrics.MetricSampler;
  import net.minecraft.util.profiling.metrics.MetricsRegistry;
  import net.minecraft.util.profiling.metrics.MetricsSamplerProvider;
  import org.slf4j.Logger;
--import oshi.SystemInfo;
 -import oshi.hardware.CentralProcessor;
-+// import oshi.SystemInfo; // Haya - remove oshi
+-import oshi.spi.SystemInfoFactory;
+-import oshi.spi.SystemInfoProvider;
 +// import oshi.hardware.CentralProcessor; // Haya - remove oshi
++// import oshi.spi.SystemInfoFactory; // Haya - remove oshi
++// import oshi.spi.SystemInfoProvider; // Haya - remove oshi
  
  public class ServerMetricsSamplersProvider implements MetricsSamplerProvider {
      private static final Logger LOGGER = LogUtils.getLogger();
-@@ -37,16 +37,18 @@ public class ServerMetricsSamplersProvider implements MetricsSamplerProvider {
+@@ -38,16 +38,18 @@ public class ServerMetricsSamplersProvider implements MetricsSamplerProvider {
      public static Set<MetricSampler> runtimeIndependentSamplers() {
          Builder<MetricSampler> result = ImmutableSet.builder();
  
@@ -694,12 +704,12 @@ index 3854aa0388d464cc3e3053cbfaf75737d1d1b23b22411f828206bfe6ad8e9d14..046f699a
  
          result.add(MetricSampler.create("heap MiB", MetricCategory.JVM, () -> {
              return SystemReport.sizeInMiB(Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory());
-@@ -84,23 +86,25 @@ public class ServerMetricsSamplersProvider implements MetricsSamplerProvider {
+@@ -85,23 +87,25 @@ public class ServerMetricsSamplersProvider implements MetricsSamplerProvider {
              .build();
      }
  
 -    public static class CpuStats {
--        private final SystemInfo systemInfo = new SystemInfo();
+-        private final SystemInfoProvider systemInfo = SystemInfoFactory.create();
 -        private final CentralProcessor processor = this.systemInfo.getHardware().getProcessor();
 -        public final int nrOfCpus = this.processor.getLogicalProcessorCount();
 -        private long[][] previousCpuLoadTick = this.processor.getProcessorCpuLoadTicks();

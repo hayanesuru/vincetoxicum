@@ -30,11 +30,45 @@ OTHER DEALINGS IN THE SOFTWARE.
 
 For more information, please refer to <https://unlicense.org>
 
+diff --git a/com/mojang/authlib/services/MinecraftServicesSessionService.java b/com/mojang/authlib/services/MinecraftServicesSessionService.java
+index 4495669d2d35b7d163e5a7b6df31f9390f8ea8c32479349f85fe26145cb6888a..659110571793988e53d7125446601e100b4bd16bcb9c0bdb66d31b83ebc204fe 100644
+--- a/com/mojang/authlib/services/MinecraftServicesSessionService.java
++++ b/com/mojang/authlib/services/MinecraftServicesSessionService.java
+@@ -167,20 +167,15 @@ public class MinecraftServicesSessionService implements SessionService {
+ 
+     @Override
+     public String getSecurePropertyValue(Property property) throws InsecurePublicKeyException {
+-        switch (this.getPropertySignatureState(property)) {
+-            case UNSIGNED:
+-                throw new InsecurePublicKeyException.MissingException(
+-                    "Missing signature from \"" + property.name() + "\""
+-                );
+-            case INVALID:
+-                throw new InsecurePublicKeyException.InvalidException(
+-                    "Property \"" + property.name() + "\" has been tampered with (signature invalid)"
+-                );
+-            case SIGNED:
+-                return property.value();
+-            default:
+-                throw new MatchException(null, null);
+-        }
++        return switch (this.getPropertySignatureState(property)) {
++            case UNSIGNED -> throw new InsecurePublicKeyException.MissingException(
++                "Missing signature from \"" + property.name() + "\""
++            );
++            case INVALID -> throw new InsecurePublicKeyException.InvalidException(
++                "Property \"" + property.name() + "\" has been tampered with (signature invalid)"
++            );
++            case SIGNED -> property.value();
++        };
+     }
+ 
+     private SignatureState getPropertySignatureState(Property property) {
 diff --git a/com/mojang/datafixers/FieldFinder.java b/com/mojang/datafixers/FieldFinder.java
-index 03284f42c8dc9c2c9f2ddaef80371c8fb93e1643c3bcf05e035c4eea69ddea51..ab82fd3b3065dea0c910dfa3fee93acc0a522b271ccfe48763205ead4ef4cf7d 100644
+index 2abf11c8462e4aab6ec31d7434f34b78225f27744547aa2300089d9ea530498e..cd1f10927e1abb12dd81ef9d82fb734b7a5a56a07ae3385c6107b52170b8e1a7 100644
 --- a/com/mojang/datafixers/FieldFinder.java
 +++ b/com/mojang/datafixers/FieldFinder.java
-@@ -64,15 +64,16 @@ public final class FieldFinder<FT> implements OpticFinder<FT> {
+@@ -62,15 +62,16 @@ public final class FieldFinder<FT> implements OpticFinder<FT> {
              this.type = type;
          }
  
@@ -53,7 +87,7 @@ index 03284f42c8dc9c2c9f2ddaef80371c8fb93e1643c3bcf05e035c4eea69ddea51..ab82fd3b
                          this.resultType,
                          Optics.id()
                      )
-@@ -105,14 +106,16 @@ public final class FieldFinder<FT> implements OpticFinder<FT> {
+@@ -103,14 +104,16 @@ public final class FieldFinder<FT> implements OpticFinder<FT> {
                                  DSL.field(tagType.name(), this.resultType),
                                  this.type,
                                  this.resultType,
@@ -74,7 +108,7 @@ index 03284f42c8dc9c2c9f2ddaef80371c8fb93e1643c3bcf05e035c4eea69ddea51..ab82fd3b
                  return Either.right(new Type.Continue());
              } else if (!Objects.equals(this.type, choiceType.getKeyType())) {
                  return Either.right(
-@@ -128,7 +131,7 @@ public final class FieldFinder<FT> implements OpticFinder<FT> {
+@@ -126,7 +129,7 @@ public final class FieldFinder<FT> implements OpticFinder<FT> {
              } else {
                  return !Objects.equals(this.type, this.resultType)
                      ? Either.right(new Type.FieldNotFoundException("TaggedChoiceType key type change is unsupported."))
@@ -83,7 +117,7 @@ index 03284f42c8dc9c2c9f2ddaef80371c8fb93e1643c3bcf05e035c4eea69ddea51..ab82fd3b
              }
          }
  
-@@ -136,7 +139,7 @@ public final class FieldFinder<FT> implements OpticFinder<FT> {
+@@ -134,7 +137,7 @@ public final class FieldFinder<FT> implements OpticFinder<FT> {
              return new TypedOptic<>(
                  Cartesian.Mu.TYPE_TOKEN,
                  (Type<Pair<FT, V>>)choiceType,
@@ -93,7 +127,7 @@ index 03284f42c8dc9c2c9f2ddaef80371c8fb93e1643c3bcf05e035c4eea69ddea51..ab82fd3b
                  this.type,
                  Optics.proj1()
 diff --git a/com/mojang/datafixers/NamedChoiceFinder.java b/com/mojang/datafixers/NamedChoiceFinder.java
-index cb0feb8b37523ccf1d2900494b2c8482fb8f321334d806ccd5700c3fd4a4379f..5e890e650704ce9c0439bb541beeb64f05e21165335905279334ba83f6094c46 100644
+index bf6512d215daa88b6511f68e26053e0a625de1d7479f060f45183b5ea92ab008..7052914201edf2a0daadbb46b8f1a3dcc08219360729e750a8a9f37768b3cb8d 100644
 --- a/com/mojang/datafixers/NamedChoiceFinder.java
 +++ b/com/mojang/datafixers/NamedChoiceFinder.java
 @@ -59,7 +59,8 @@ final class NamedChoiceFinder<FT> implements OpticFinder<FT> {
@@ -106,7 +140,7 @@ index cb0feb8b37523ccf1d2900494b2c8482fb8f321334d806ccd5700c3fd4a4379f..5e890e65
                  Type<?> elementType = choiceType.types().get(this.name);
                  if (elementType != null) {
                      return !Objects.equals(this.type, elementType)
-@@ -73,12 +74,12 @@ final class NamedChoiceFinder<FT> implements OpticFinder<FT> {
+@@ -73,7 +74,7 @@ final class NamedChoiceFinder<FT> implements OpticFinder<FT> {
                                  )
                              )
                          )
@@ -115,12 +149,6 @@ index cb0feb8b37523ccf1d2900494b2c8482fb8f321334d806ccd5700c3fd4a4379f..5e890e65
                  } else {
                      return Either.right(new Type.Continue());
                  }
-             } else {
--                return targetType instanceof Tag.TagType
-+                return targetType instanceof Tag.TagType<?>
-                     ? Either.right(new Type.FieldNotFoundException("in tag"))
-                     : Either.right(new Type.Continue());
-             }
 diff --git a/com/mojang/datafixers/Typed.java b/com/mojang/datafixers/Typed.java
 index cbf738cf730b9852170025698782fb6499c7cdab2f3e98b5e3bfb852ab1c47e9..22e4672854aec895b9734206e77ec8d9da6395394897277b742c59a332349407 100644
 --- a/com/mojang/datafixers/Typed.java
@@ -269,10 +297,10 @@ index 5252cd2131fc8cb04886ea3154e747907e362d9bff73f980f56e5d7d92e2ad78..11bb9e2d
              PointFree<? extends Function<?, ?>>[] functions = new PointFree[comp1.functions.length
                  + comp2.functions.length];
 diff --git a/com/mojang/datafixers/functions/PointFreeRule.java b/com/mojang/datafixers/functions/PointFreeRule.java
-index d4c8ff1a279dac7e992bbcfe6639c2ed306b016d200b31dc9ef513c03482d2cf..6cdc330e1714ecd5dfb7b6253264a09b0fd21a273f3195598ca4e6f7d1ed725a 100644
+index 9884f66fa2ef8fe6747fd68a5727d9ecff53ce174895df919b1f6fa95f52502b..257787f30f7e27d4a39169baf4ddee001b33d5f8fb028c0a1f9d0c4600761546 100644
 --- a/com/mojang/datafixers/functions/PointFreeRule.java
 +++ b/com/mojang/datafixers/functions/PointFreeRule.java
-@@ -92,15 +92,17 @@ public interface PointFreeRule {
+@@ -94,15 +94,17 @@ public interface PointFreeRule {
                  : Optional.empty();
          }
  
@@ -291,7 +319,7 @@ index d4c8ff1a279dac7e992bbcfe6639c2ed306b016d200b31dc9ef513c03482d2cf..6cdc330e
          private <R, X, Y, S, T, A, B> R cap(
              ProfunctorTransformer<X, Y, ?, ?> first, ProfunctorTransformer<S, T, A, B> second
          ) {
-@@ -340,8 +342,8 @@ public interface PointFreeRule {
+@@ -342,8 +344,8 @@ public interface PointFreeRule {
          public <A> Optional<? extends PointFree<A>> rewrite(PointFree<A> expr) {
              if (expr instanceof Apply<?, A> apply) {
                  PointFree<? extends Function<?, A>> func = apply.func;
@@ -302,7 +330,7 @@ index d4c8ff1a279dac7e992bbcfe6639c2ed306b016d200b31dc9ef513c03482d2cf..6cdc330e
                  }
              }
  
-@@ -514,9 +516,8 @@ public interface PointFreeRule {
+@@ -516,9 +518,8 @@ public interface PointFreeRule {
          }
  
          private <R, A, A2, B, B2> R cap(Apply<?, ?> first, Apply<?, ?> second) {
@@ -314,7 +342,7 @@ index d4c8ff1a279dac7e992bbcfe6639c2ed306b016d200b31dc9ef513c03482d2cf..6cdc330e
              PointFree<Function<B, B2>> secondArg = (PointFree<Function<B, B2>>)second.arg;
              Func<Either<A, B2>, Either<A2, B2>> firstType = (Func<Either<A, B2>, Either<A2, B2>>)first.type;
              Func<Either<A, B>, Either<A, B2>> secondType = (Func<Either<A, B>, Either<A, B2>>)second.type;
-@@ -557,11 +558,10 @@ public interface PointFreeRule {
+@@ -559,11 +560,10 @@ public interface PointFreeRule {
          }
  
          private <R, A, A2, B, B2> R cap(Apply<?, ?> first, Apply<?, ?> second) {
@@ -872,7 +900,7 @@ index 81c67ee58b20be5b1d8023b170c10d36ce50f63555cb929e4590fa2f58c2b847..0ee99650
          }, Either::unbox);
      }
 diff --git a/com/mojang/datafixers/types/templates/Check.java b/com/mojang/datafixers/types/templates/Check.java
-index cee6e02426103bae4ee5c4417c531a14b973b59b717096292eabbc1dda4bc055..b4330b870b86d8adca47ebd6ca602cbbd3ed0bb0c8bb013bc611fb723c0b9d21 100644
+index 88a0887af4a58df4274480f2b8084836bc19343e66f20aee37ed8b7d62c709b7..3d3f46527ba95328bbf36dec2316e7cf8dd07d46ea3215c9ec0fbc0bca3e2900 100644
 --- a/com/mojang/datafixers/types/templates/Check.java
 +++ b/com/mojang/datafixers/types/templates/Check.java
 @@ -65,7 +65,7 @@ public record Check(String name, int index, TypeTemplate element) implements Typ
@@ -1067,10 +1095,10 @@ index 71f1053b4b28f7e2901304bf44ddb51b8cc5b78142284bb542a74450d8a780d1..0d19aef7
              });
          }
 diff --git a/com/mojang/serialization/MapDecoder.java b/com/mojang/serialization/MapDecoder.java
-index 3cf0c1e5c465e8e991b8096f2adb9c84965279e16011ad5eac2a8006db18db69..7be8bd1ee401bbcac376461692667c7b9efe14350c0e7ef0bf6167efcccbd356 100644
+index 7bd32927765889ff39948885e0166e4baaf6d4942b5b66a02e26560859ffbe93..520805abb344b31791790c3ea710c25b355a48282fe545d46753bc83662bee18 100644
 --- a/com/mojang/serialization/MapDecoder.java
 +++ b/com/mojang/serialization/MapDecoder.java
-@@ -119,7 +119,7 @@ public interface MapDecoder<A> extends Keyable {
+@@ -117,7 +117,7 @@ public interface MapDecoder<A> extends Keyable {
              public <T> DataResult<E> decode(DynamicOps<T> ops, MapLike<T> input) {
                  return MapDecoder.this.decode(ops, input).flatMap(f -> {
                      return decoder.decode(ops, input).map(e -> {
@@ -1080,7 +1108,7 @@ index 3cf0c1e5c465e8e991b8096f2adb9c84965279e16011ad5eac2a8006db18db69..7be8bd1e
                  });
              }
 diff --git a/com/mojang/serialization/codecs/ListCodec.java b/com/mojang/serialization/codecs/ListCodec.java
-index 57a3fa1080fdf3e7716671a28f0798990f83bca512851cab3a27641867f3364d..5fbf41b097b5db3135f7fe15f2496bde0bf0dddc64463a54191cdfe4520de8a6 100644
+index 8baf212c9a7ecaf722419ff34da426d16feea44ae1414a0798a316294839a5a2..64d7a351c027fba2c2a90f3a1aedf0a6245e5e816995a1f9ac574e5727b15e1e 100644
 --- a/com/mojang/serialization/codecs/ListCodec.java
 +++ b/com/mojang/serialization/codecs/ListCodec.java
 @@ -46,7 +46,7 @@ public record ListCodec<E>(Codec<E> elementCodec, int minSize, int maxSize) impl
@@ -1160,18 +1188,18 @@ index a40c3421ee3c3554d2266b8ebb2d94961b70fbfdb5774fe5b71f0517cfe0a5e9..a4fc3bc1
                              }, ops, prefix);
                              e1.encode(v1, ops, prefix);
 diff --git a/net/minecraft/advancements/predicates/MinMaxBounds.java b/net/minecraft/advancements/predicates/MinMaxBounds.java
-index c34a7293d86f44c5cc868ed41718043e198b72f06da8e0246294f285d2d998b1..ee6b9fef76a828f3c5474c2d7e2145670dd360c6153522d39e7c2600acff8877 100644
+index ee8002ad460658da2a902fe3e60a44093a7b5629430219a4a0353254f4b59b19..9a6c4a768ea03fdd2489b8a46d257d03251708dc2cee8ee302fd4e46ff3b6f0a 100644
 --- a/net/minecraft/advancements/predicates/MinMaxBounds.java
 +++ b/net/minecraft/advancements/predicates/MinMaxBounds.java
-@@ -84,7 +84,7 @@ public interface MinMaxBounds<T extends Number & Comparable<T>> {
+@@ -87,7 +87,7 @@ public interface MinMaxBounds<T extends Comparable<T>> {
          }
  
-         public static <T extends Number & Comparable<T>> MinMaxBounds.Bounds<T> any() {
+         public static <T extends Comparable<T>> MinMaxBounds.Bounds<T> any() {
 -            return new MinMaxBounds.Bounds<>(Optional.empty(), Optional.empty());
 +            return new MinMaxBounds.Bounds<T>(Optional.empty(), Optional.empty());
          }
  
-         public static <T extends Number & Comparable<T>> MinMaxBounds.Bounds<T> exactly(final T value) {
+         public static <T extends Comparable<T>> MinMaxBounds.Bounds<T> exactly(final T value) {
 diff --git a/net/minecraft/advancements/predicates/entity/EntityFlagsPredicate.java b/net/minecraft/advancements/predicates/entity/EntityFlagsPredicate.java
 index 4ca9ac7566dc0475bcb66de4ac93bab0d4d8d2db55a436b48b8b1c08d24f3a5a..b0bdbde0905993885a21199e4fee6b212e85d65e4f169719686162a18f2f9a40 100644
 --- a/net/minecraft/advancements/predicates/entity/EntityFlagsPredicate.java
@@ -1188,7 +1216,7 @@ index 4ca9ac7566dc0475bcb66de4ac93bab0d4d8d2db55a436b48b8b1c08d24f3a5a..b0bdbde0
      }
  
 diff --git a/net/minecraft/advancements/predicates/entity/PlayerPredicate.java b/net/minecraft/advancements/predicates/entity/PlayerPredicate.java
-index b56eea77e041d6c88093208852ccd9110b478d297c750b3fc164c67322be3b00..71151bc8060a46ca891317874e5ca744971ee99dee065cbe063863136ccb6ad2 100644
+index 603c101d87ba13b9272fedee4b07cd7cd82e5f09b092573558c031296a6602fd..350714270daaf68c46ba77c76e67ae91db997879c6b21b363091ede022a05494 100644
 --- a/net/minecraft/advancements/predicates/entity/PlayerPredicate.java
 +++ b/net/minecraft/advancements/predicates/entity/PlayerPredicate.java
 @@ -295,11 +295,11 @@ public record PlayerPredicate(
@@ -1205,6 +1233,32 @@ index b56eea77e041d6c88093208852ccd9110b478d297c750b3fc164c67322be3b00..71151bc8
                                  .optionalFieldOf("value", MinMaxBounds.Ints.ANY)
                                  .forGetter(PlayerPredicate.StatMatcher::range)
                          )
+diff --git a/net/minecraft/commands/ParseBox.java b/net/minecraft/commands/ParseBox.java
+index 5c664f91764e96e27743fbb30c407e617f64aa581171fa1a0ef4efeb55b5affa..6dede7e37e76eaa23bd380a5bd8e41f0fd54a40c14150f23b34bf91e398fe5ad 100644
+--- a/net/minecraft/commands/ParseBox.java
++++ b/net/minecraft/commands/ParseBox.java
+@@ -104,7 +104,7 @@ public class ParseBox extends CommandBox<ParseContext> {
+         public ContextChain<CommandSourceStack> unpack() throws CommandSyntaxException {
+             Commands.validateParseResults(this.parseResults);
+             CommandContext<ParseContext> parsedContext = this.parseResults.getContext().build(this.commandString);
+-            CommandContext<CommandSourceStack> originalTypeContext = parsedContext;
++            CommandContext<CommandSourceStack> originalTypeContext = (CommandContext)parsedContext;
+             return ContextChain.tryFlatten(originalTypeContext)
+                 .orElseThrow(
+                     () -> {
+diff --git a/net/minecraft/commands/arguments/SerializableArgument.java b/net/minecraft/commands/arguments/SerializableArgument.java
+index 3ae0319acece3b6b0ac8abefae90b05e1fac2d9d41429e3504b27c39a7926a21..e3823a55b221d4f9e9a3036300d88d962ccb1ed861265c6ea9b0219f69d46904 100644
+--- a/net/minecraft/commands/arguments/SerializableArgument.java
++++ b/net/minecraft/commands/arguments/SerializableArgument.java
+@@ -65,7 +65,7 @@ public interface SerializableArgument<T> {
+         ) {
+             if (context.getSource() instanceof SuggestionContext) {
+                 try {
+-                    return this.argument().listSuggestions(context, builder);
++                    return this.argument().listSuggestions((CommandContext<? extends SuggestionContext>)context, builder);
+                 } catch (CommandSyntaxException e) {
+                     return Suggestions.empty();
+                 }
 diff --git a/net/minecraft/commands/execution/tasks/BuildContexts.java b/net/minecraft/commands/execution/tasks/BuildContexts.java
 index 71a5b0c0b5d7c4b92305e7aad0acc53fd2170d619f600b503777d9da278273a8..36205d1f974dc60cff29cafcac553bc647ac900db0f2b9c782facc1265d2e874 100644
 --- a/net/minecraft/commands/execution/tasks/BuildContexts.java
@@ -1232,65 +1286,42 @@ index 71a5b0c0b5d7c4b92305e7aad0acc53fd2170d619f600b503777d9da278273a8..36205d1f
                  ExecutionControl<T> executionControl = ExecutionControl.create(context, frame);
  
                  for (T executionSource : currentSources) {
-diff --git a/net/minecraft/commands/synchronization/ArgumentTypeInfos.java b/net/minecraft/commands/synchronization/ArgumentTypeInfos.java
-index b1bceddf3c8017b4b925617ab91c64a6559ab624fd4ef81e8554ba6947bf066a..138fbbbf5f7b19d0443abf2af24946afb6221c277ffe5f57733c0b3dd2b1985d 100644
---- a/net/minecraft/commands/synchronization/ArgumentTypeInfos.java
-+++ b/net/minecraft/commands/synchronization/ArgumentTypeInfos.java
-@@ -242,21 +242,21 @@ public class ArgumentTypeInfos {
-         );
-         register(registry, "time", TimeArgument.class, new TimeArgument.Info());
-         register(
--            registry, "resource_or_tag", fixClassType(ResourceOrTagArgument.class), new ResourceOrTagArgument.Info()
-+            registry, "resource_or_tag", fixClassType(ResourceOrTagArgument.class), new ResourceOrTagArgument.Info<>()
-         );
-         register(
-             registry,
-             "resource_or_tag_key",
-             fixClassType(ResourceOrTagKeyArgument.class),
--            new ResourceOrTagKeyArgument.Info()
-+            new ResourceOrTagKeyArgument.Info<>()
-         );
--        register(registry, "resource", fixClassType(ResourceArgument.class), new ResourceArgument.Info());
--        register(registry, "resource_key", fixClassType(ResourceKeyArgument.class), new ResourceKeyArgument.Info());
-+        register(registry, "resource", fixClassType(ResourceArgument.class), new ResourceArgument.Info<>());
-+        register(registry, "resource_key", fixClassType(ResourceKeyArgument.class), new ResourceKeyArgument.Info<>());
-         register(
-             registry,
-             "resource_selector",
-             fixClassType(ResourceSelectorArgument.class),
--            new ResourceSelectorArgument.Info()
-+            new ResourceSelectorArgument.Info<>()
-         );
-         register(
-             registry,
-diff --git a/net/minecraft/commands/synchronization/SuggestionProviders.java b/net/minecraft/commands/synchronization/SuggestionProviders.java
-index 5f1384b69eb3dc34b4b85446158cdf5755b6541d658fedcd0a55b62939b023fb..efed212310e14979b5366c633393e4c153f09df376366ec5d88385b743cc4459 100644
---- a/net/minecraft/commands/synchronization/SuggestionProviders.java
-+++ b/net/minecraft/commands/synchronization/SuggestionProviders.java
-@@ -48,7 +48,7 @@ public class SuggestionProviders {
-                 "A command suggestion provider is already registered with the name '" + name + "'"
-             );
-         } else {
--            return new SuggestionProviders.RegisteredSuggestion(name, provider);
-+            return (SuggestionProvider<S>)new SuggestionProviders.RegisteredSuggestion(name, provider);
+diff --git a/net/minecraft/commands/suggestions/CustomSuggestion.java b/net/minecraft/commands/suggestions/CustomSuggestion.java
+index da74362ad64ce93a9a4b93773f59defd56f4e367315efeae371e3d6d19b76e6c..ba2ba1ec12f947b3e2f0641273d638845dd6f7505fb931dd0e1df6858e1b22cd 100644
+--- a/net/minecraft/commands/suggestions/CustomSuggestion.java
++++ b/net/minecraft/commands/suggestions/CustomSuggestion.java
+@@ -36,14 +36,14 @@ public sealed interface CustomSuggestion permits SerializableCustomSuggestion, S
+             final CommandContext<T> context, final SuggestionsBuilder builder
+         ) throws CommandSyntaxException {
+             if (context.getSource() instanceof SuggestionContext) {
+-                return this.suggestion.generate(context, builder);
++                return this.suggestion.generate((CommandContext<? extends SuggestionContext>)context, builder);
+             } else {
+                 throw new UnsupportedOperationException("Invalid context: " + context.getSource());
+             }
+         }
+ 
+         public <S extends SuggestionContext> CustomSuggestion.BrigadierWrapper<S> cast() {
+-            return this;
++            return (BrigadierWrapper<S>)this;
          }
      }
- 
-diff --git a/net/minecraft/core/Registry.java b/net/minecraft/core/Registry.java
-index 71c1f859e1d5f467a738d1e5c3965a39ddb4f4da31da2e5167ea3eebba3277f3..1052587f065fbaf9b30c911f2d0eac528bc4a83afa06c9801e40d9a477051e49 100644
---- a/net/minecraft/core/Registry.java
-+++ b/net/minecraft/core/Registry.java
-@@ -152,7 +152,7 @@ public interface Registry<T> extends IdMap<T>, Keyable, HolderLookup.RegistryLoo
-     Holder<T> wrapAsHolder(T value);
+ }
+diff --git a/net/minecraft/core/HolderGetter.java b/net/minecraft/core/HolderGetter.java
+index 054ebebb8c15f35bdf12e6cfc38249c4ca6f25e94ed748474eaae53396ca706a..7e974e08858698fb6d72cedb32eb4fb5d638181906615e6eec7a97e476c59f63 100644
+--- a/net/minecraft/core/HolderGetter.java
++++ b/net/minecraft/core/HolderGetter.java
+@@ -33,7 +33,7 @@ public interface HolderGetter<T> extends HolderOwner<T> {
+     }
  
      default Iterable<Holder<T>> getTagOrEmpty(final TagKey<T> id) {
 -        return DataFixUtils.orElse(this.get(id), List.<T>of());
 +        return DataFixUtils.orElse(this.get(id), List.of());
      }
  
-     Stream<HolderSet.Named<T>> getTags();
+     interface Provider {
 diff --git a/net/minecraft/core/component/DataComponentPatch.java b/net/minecraft/core/component/DataComponentPatch.java
-index 13c21e225eb3253178c0ad71938e3a71099407903c7db40871d8fe2be6307ed1..31b76be14efe9e2ed46caa673e0f63f4ed3ad7bb3f7c90b0f8c989196f2fed4f 100644
+index cd23aed43763edc0cf5a195354c3d32f6b92aa642834bb327bfa33b3287d18ea..a0aa107f428d1f6fd76944e7a722c3cd5c202e5bc3f93e7fd2b889456b52b23d 100644
 --- a/net/minecraft/core/component/DataComponentPatch.java
 +++ b/net/minecraft/core/component/DataComponentPatch.java
 @@ -49,7 +49,7 @@ public final class DataComponentPatch {
@@ -1350,24 +1381,24 @@ index 2c881b4c67e69d1fbdc01dbb73018b64bb637dc9d7bd6fdb960bf98f91ade6da..cb45363b
              }
          );
  
-diff --git a/net/minecraft/core/registries/BuiltInRegistries.java b/net/minecraft/core/registries/BuiltInRegistries.java
-index 75ff02938c59118d929b9d37a38f475d2361323fb351c35fa455f51c223bea39..f9f6597cd555afe5892e5f387d705979f5fc46374cf0b654b1c7757e77b6f414 100644
---- a/net/minecraft/core/registries/BuiltInRegistries.java
-+++ b/net/minecraft/core/registries/BuiltInRegistries.java
-@@ -548,7 +548,7 @@ public class BuiltInRegistries {
-         LOADERS.put(key, () -> {
-             return loader.run(registry);
+diff --git a/net/minecraft/core/registries/BuiltinRegistryBuilder.java b/net/minecraft/core/registries/BuiltinRegistryBuilder.java
+index 03ab27f5613372ac14154aef501943e31d4065dd00d349871b2e6e643b507aa2..9f19ad3b316a230ff9aa373423a662a89bf7814a95f8a945632fedc435504efa 100644
+--- a/net/minecraft/core/registries/BuiltinRegistryBuilder.java
++++ b/net/minecraft/core/registries/BuiltinRegistryBuilder.java
+@@ -66,7 +66,7 @@ public class BuiltinRegistryBuilder {
+         this.loaders.add(() -> {
+             loader.run(registry);
          });
--        WRITABLE_REGISTRY.register((ResourceKey<WritableRegistry<?>>)name, registry, RegistrationInfo.BUILT_IN);
-+        WRITABLE_REGISTRY.register((ResourceKey)name, registry, RegistrationInfo.BUILT_IN);
+-        this.registry.register((ResourceKey<WritableRegistry<?>>)name, registry, RegistrationInfo.BUILT_IN);
++        this.registry.register((ResourceKey<WritableRegistry<?>>)(ResourceKey)name, registry, RegistrationInfo.BUILT_IN);
          return registry;
      }
  
 diff --git a/net/minecraft/core/registries/codec/HolderSetCodec.java b/net/minecraft/core/registries/codec/HolderSetCodec.java
-index 92dcd5b0c04a8b5c472a99506ff56d841bf703ca7d0d87f97ccc03dec97cc17b..465fccd1a13cc08cda5325b12f97d9dd766b50c05a3b0109157ac37ec395bcb9 100644
+index 62b263988197e4a947f2c5f2125171dd85a4c47e80ca57b3220de609297f3fa6..a57f627b29dcf5860526a7965100213bf37a1826c0590a6293fb262f8d0cdf77 100644
 --- a/net/minecraft/core/registries/codec/HolderSetCodec.java
 +++ b/net/minecraft/core/registries/codec/HolderSetCodec.java
-@@ -83,7 +83,7 @@ public class HolderSetCodec<E> implements Codec<HolderSet<E>> {
+@@ -85,7 +85,7 @@ public class HolderSetCodec<E> implements Codec<HolderSet<E>> {
      }
  
      private static <E> DataResult<HolderSet<E>> lookupTag(final HolderGetter<E> registry, final TagKey<E> key) {
@@ -1376,7 +1407,7 @@ index 92dcd5b0c04a8b5c472a99506ff56d841bf703ca7d0d87f97ccc03dec97cc17b..465fccd1
              return DataResult.error(() -> {
                  return "Missing tag: '" + key.location() + "' in '" + key.registry().identifier() + "'";
              });
-@@ -98,7 +98,7 @@ public class HolderSetCodec<E> implements Codec<HolderSet<E>> {
+@@ -100,7 +100,7 @@ public class HolderSetCodec<E> implements Codec<HolderSet<E>> {
                      return "Registry " + this.registryKey.identifier() + " is not available in this context";
                  });
              } else {
@@ -1412,10 +1443,10 @@ index c7ad1ec83906c75966a59390f6cca3e2230c036b425b9490ffcea6d129c3957e..9525321e
          });
      }
 diff --git a/net/minecraft/locale/Language.java b/net/minecraft/locale/Language.java
-index 274285a04f65cb3bac102de340f5fe5092874eed5790c19a4095ff43c1b4474d..9818df2ce87c741d700bd31e3d4e07186bfb2ad1e93e532af6b7d940ee353d9e 100644
+index 3f5496870992aebc1ce20b840df8dd124e9d622f20cfca798a78fd671867ed14..21686d561fab0712c0805aadcfe7d6dc68cbc6a22f9dce9c522a9ea3390a6b61 100644
 --- a/net/minecraft/locale/Language.java
 +++ b/net/minecraft/locale/Language.java
-@@ -60,7 +60,7 @@ public abstract class Language {
+@@ -61,7 +61,7 @@ public abstract class Language {
                  return outputx -> {
                      return logicalOrderText.visit(
                              (style, contents) -> {
@@ -1424,6 +1455,38 @@ index 274285a04f65cb3bac102de340f5fe5092874eed5790c19a4095ff43c1b4474d..9818df2c
                                      ? Optional.empty()
                                      : FormattedText.STOP_ITERATION;
                              },
+diff --git a/net/minecraft/nbt/NbtOps.java b/net/minecraft/nbt/NbtOps.java
+index 3bf1ffbe0941830b4a134bb2f348146aad4c9abfb35cdbaa019fab870de810f7..886c4301d7839ea6d0de15677826f1313a557408e7eddfe973e0764820123f00 100644
+--- a/net/minecraft/nbt/NbtOps.java
++++ b/net/minecraft/nbt/NbtOps.java
+@@ -57,7 +57,6 @@ public class NbtOps implements DynamicOps<Tag> {
+             case CompoundTag compoundTag -> this.convertMap(outOps, compoundTag);
+             case IntArrayTag intArrayTag -> outOps.createIntList(Arrays.stream(intArrayTag.getAsIntArray()));
+             case LongArrayTag longArrayTag -> outOps.createLongList(Arrays.stream(longArrayTag.getAsLongArray()));
+-            default -> throw new MatchException(null, null);
+         });
+     }
+ 
+@@ -358,7 +357,6 @@ public class NbtOps implements DynamicOps<Tag> {
+                 case ByteArrayTag array -> Optional.of(new NbtOps.ByteListCollector(array.getAsByteArray()));
+                 case IntArrayTag array -> Optional.of(new NbtOps.IntListCollector(array.getAsIntArray()));
+                 case LongArrayTag array -> Optional.of(new NbtOps.LongListCollector(array.getAsLongArray()));
+-                default -> throw new MatchException(null, null);
+             };
+         } else {
+             return Optional.empty();
+diff --git a/net/minecraft/network/chat/FilterMask.java b/net/minecraft/network/chat/FilterMask.java
+index 4ce21c0758c7dcdc853a9a1f93651328a1754c71c5e20af82e4f63cc720d2db6..c4e4823e4376e6968ea48a2d3a7b38239088c1b73ab49c4ccc50273dc6de7085 100644
+--- a/net/minecraft/network/chat/FilterMask.java
++++ b/net/minecraft/network/chat/FilterMask.java
+@@ -88,7 +88,6 @@ public class FilterMask {
+                     int var6 = nextIndex < 0 ? text.length() : nextIndex;
+                     if (var6 == previousIndex) {
+                         yield result;
+-                        break;
+                     }
+ 
+                     if (filtered) {
 diff --git a/net/minecraft/network/codec/StreamCodec.java b/net/minecraft/network/codec/StreamCodec.java
 index 73358e08ea35dc1d05b70dfc5d38d35600d32f995b63aa6659d9e7e4d5d8f4ce..8bd4ad6d987081f5ea60d00cf0e0447fc140b706e344417d8db7b6bcdd1d3649 100644
 --- a/net/minecraft/network/codec/StreamCodec.java
@@ -1451,7 +1514,7 @@ index 04af62d884530279dcfd85f51dd2ae0fd55d0f41e7cac21ff04b47ffde000a43..05f1c533
          this.bundlerInfo = BundlerInfo.createForPacket(bundlerPacket, constructor, delimiterPacket);
          return this;
 diff --git a/net/minecraft/network/protocol/common/custom/CustomPacketPayload.java b/net/minecraft/network/protocol/common/custom/CustomPacketPayload.java
-index da6fa7fcbdbf6abcc9c96a0cb0b9ac164d9fd3638992fb4fcf2be8954e3e8919..3c1f45e121994dd1f5d8bfdb621d3bccf8b10dd15d96994e3ff9dd649c536114 100644
+index 5fe72e9ec18132d73d764bcf68412c7dbcd66b820e7da040117221dc710e5851..8f599740d4cd18c65d444bf078ad53fb34c3d03a5421a9e93dbaa455db0e3224 100644
 --- a/net/minecraft/network/protocol/common/custom/CustomPacketPayload.java
 +++ b/net/minecraft/network/protocol/common/custom/CustomPacketPayload.java
 @@ -41,7 +41,7 @@ public interface CustomPacketPayload {
@@ -1485,32 +1548,97 @@ index d8d0d7d97fc30ca5e0c67fe022ce2fb073087963ee9638afb52babd71172d746..d90bed3e
          )
          .map(ClientboundGameRuleValuesPacket::new, ClientboundGameRuleValuesPacket::values);
 diff --git a/net/minecraft/network/protocol/game/VecDelta.java b/net/minecraft/network/protocol/game/VecDelta.java
-index 54dd5300efaebc8497c980b477fceeaaf9db735c29b27cac74b2774a59821346..91a9ee447387bab7793325c4f290e92262a12f129cf7af2046709f691216d1fb 100644
+index 86e99cb55aa4e1ebd23cb053884e6dc7c650559ba44283d0646ea4325993c651..896d5caf43490ddb64f8a40258c147bd82b83cf9b99cd3232bc8bf5fc6f19746 100644
 --- a/net/minecraft/network/protocol/game/VecDelta.java
 +++ b/net/minecraft/network/protocol/game/VecDelta.java
-@@ -56,8 +56,8 @@ public sealed interface VecDelta permits VecDelta.Linear, VecDelta.Stepped {
-                     output.writeShort(ya);
-                     output.writeShort(za);
+@@ -67,8 +67,6 @@ public sealed interface VecDelta permits VecDelta.Linear, VecDelta.Stepped {
+                         output.writeShort(step.za);
+                     }
                      break;
--                case VecDelta.Stepped(List var20):
--                    List var10 = var20;
-+                case VecDelta.Stepped(List<VecDelta.Stepped.DeltaStep> var20):
-+                    List<VecDelta.Stepped.DeltaStep> var10 = var20;
+-                default:
+-                    throw new MatchException(null, null);
+             }
  
-                     for (VecDelta.Stepped.DeltaStep step : var10) {
-                         output.writeVarInt(step.ticks);
+             return;
 diff --git a/net/minecraft/network/protocol/game/VecDeltaCodec.java b/net/minecraft/network/protocol/game/VecDeltaCodec.java
-index 6be19830635ef3ec7a31d47969bb16d33c0eaea58ffb32e5f122b79404d10983..a8633996d003a3def36fd4310435f39a9aa1ca3766b58e0580255f6a7f77d4d9 100644
+index 0cce3b1c6176585a5fa2256f54679f18790dc6b5f14ceb9834d258579dbe50af..9b0ea9224675f5901cd2154f49cedddc3c9ca0ccaf75b373b7171f359b881fbf 100644
 --- a/net/minecraft/network/protocol/game/VecDeltaCodec.java
 +++ b/net/minecraft/network/protocol/game/VecDeltaCodec.java
-@@ -54,6 +54,7 @@ public class VecDeltaCodec {
+@@ -42,69 +42,11 @@ public class VecDeltaCodec {
+     }
  
-                 var10000 = var6;
+     public @Nullable VecDelta tryEncode(final PositionPath position) {
+-        PositionPath var2 = position;
+-        byte var3 = 0;
+-
+-        while (true) {
+-            VecDelta var21;
+-            switch (SwitchBootstraps.typeSwitch<"typeSwitch",PositionPath.Linear,PositionPath.Stepped>(var2, var3)) {
+-                case 0:
+-                    PositionPath.Linear var4 = (PositionPath.Linear)var2;
+-                    PositionPath.Linear var22 = var4;
+-
+-                    try {
+-                        var23 = var22.endPosition();
+-                    } catch (Throwable var11) {
+-                        throw new MatchException(var11.toString(), var11);
+-                    }
+-
+-                    Vec3 var15 = var23;
+-                    Vec3 pos = var15;
+-                    var21 = this.tryEncode(pos);
+-                    break;
+-                case 1:
+-                    PositionPath.Stepped var6 = (PositionPath.Stepped)var2;
+-                    PositionPath.Stepped var10000 = var6;
+-
+-                    try {
+-                        var10000.endPosition();
+-                    } catch (Throwable var14) {
+-                        throw new MatchException(var14.toString(), var14);
+-                    }
+-
+-                    PositionPath.Stepped var17 = var6;
+-
+-                    try {
+-                        var18 = var17.steps();
+-                    } catch (Throwable var13) {
+-                        throw new MatchException(var13.toString(), var13);
+-                    }
+-
+-                    List var9 = var18;
+-                    List<PositionStep> steps = var9;
+-                    PositionPath.Stepped var19 = var6;
+-
+-                    try {
+-                        var20 = var19.startImmediately();
+-                    } catch (Throwable var12) {
+-                        throw new MatchException(var12.toString(), var12);
+-                    }
+-
+-                    boolean var16 = var20;
+-                    if (false) {
+-                        var3 = 2;
+-                        continue;
+-                    }
+-
+-                    boolean startImmediately = var16;
+-                    var21 = VecDelta.Stepped.tryEncode(this, steps, startImmediately);
+-                    break;
+-                default:
+-                    throw new MatchException(null, null);
+-            }
+-
+-            return var21;
+-        }
++        return switch (position) {
++            case PositionPath.Linear(Vec3 endPosition) -> this.tryEncode(endPosition);
++            case PositionPath.Stepped(_, List<PositionStep> steps, boolean startImmediately) ->
++                VecDelta.Stepped.tryEncode(this, steps, startImmediately);
++        };
+     }
  
-+                List<PositionStep> var14;
-                 try {
-                     var14 = var10000.steps();
-                 } catch (Throwable var9) {
+     public @Nullable VecDelta tryEncode(final Vec3 pos) {
 diff --git a/net/minecraft/network/syncher/EntityDataSerializer.java b/net/minecraft/network/syncher/EntityDataSerializer.java
 index fbcd93b8d70c86a885966f58296a0c86bc59a15d2988371981d00c0a84c66259..69a9eb1fae9d3a2e7a12aa8012589a2a196840101bf52cd13351feb4dbbdb83d 100644
 --- a/net/minecraft/network/syncher/EntityDataSerializer.java
@@ -1525,7 +1653,7 @@ index fbcd93b8d70c86a885966f58296a0c86bc59a15d2988371981d00c0a84c66259..69a9eb1f
          };
      }
 diff --git a/net/minecraft/network/syncher/EntityDataSerializers.java b/net/minecraft/network/syncher/EntityDataSerializers.java
-index 015195cdcc906f56d6de4dd032ddd8c8d7d7d81cb5ac77350e663e7a36b78803..d091a155c66d248ab22fb2d4cc4ed6968ab2610d117e91d1ab14fa63b0a3c233 100644
+index ebabdc42e4d810deaf9f8d3c2a120bfc10a9b2743b3f82cf01ef719c8eebd6ca..99ca98544d3b5a4fb2f6313114e63b66c82ecb8b20c3de25790a29c5f1eaf59e 100644
 --- a/net/minecraft/network/syncher/EntityDataSerializers.java
 +++ b/net/minecraft/network/syncher/EntityDataSerializers.java
 @@ -116,7 +116,7 @@ public class EntityDataSerializers {
@@ -1538,10 +1666,10 @@ index 015195cdcc906f56d6de4dd032ddd8c8d7d7d81cb5ac77350e663e7a36b78803..d091a155
      public static final EntityDataSerializer<Optional<GlobalPos>> OPTIONAL_GLOBAL_POS = EntityDataSerializer.forValueType(
          GlobalPos.STREAM_CODEC.apply(ByteBufCodecs::optional)
 diff --git a/net/minecraft/resources/RegistryDataLoader.java b/net/minecraft/resources/RegistryDataLoader.java
-index 930ef0d4afe41a9a165e64fea0f659c5a429e680d69a2758e51d27c61aa8e6cd..79126302d2274e986ff10e1678b9e1108f82dccb578320152afc05dab97dcc0f 100644
+index 30706a67eaaf2b22876f1836f9561f178330acd2ba8b145a5bb6a5f359ff2e6f..a578f4112c7b20a3bf6e1a3700b4e2b4b23b4911fbc0cd311e3648e541a7b820 100644
 --- a/net/minecraft/resources/RegistryDataLoader.java
 +++ b/net/minecraft/resources/RegistryDataLoader.java
-@@ -94,7 +94,7 @@ import org.slf4j.Logger;
+@@ -99,7 +99,7 @@ import org.slf4j.Logger;
  
  public class RegistryDataLoader {
      private static final Logger LOGGER = LogUtils.getLogger();
@@ -1550,21 +1678,20 @@ index 930ef0d4afe41a9a165e64fea0f659c5a429e680d69a2758e51d27c61aa8e6cd..79126302
          .thenComparing(ResourceKey::identifier);
      public static final List<RegistryDataLoader.RegistryData<?>> WORLD_REGISTRIES = List.of(
          new RegistryDataLoader.RegistryData<>(Registries.DIMENSION_TYPE, DimensionType.DIRECT_CODEC),
-diff --git a/net/minecraft/server/commands/PlaceCommand.java b/net/minecraft/server/commands/PlaceCommand.java
-index adca658143331af65338bd03c14e595511ecb1809310e80f8aa21886ed2724d1..fbe9b4967c484101ebd405fbd2940f1bc7089971e6a9ba9359770643c6ba7df7 100644
---- a/net/minecraft/server/commands/PlaceCommand.java
-+++ b/net/minecraft/server/commands/PlaceCommand.java
-@@ -77,7 +77,7 @@ public class PlaceCommand {
-                 .then(
-                     Commands.literal("feature")
-                         .then(
--                            ((RequiredArgumentBuilder)Commands.argument(
-+                            (Commands.argument(
-                                         "feature", ResourceOrIdArgument.feature(context)
-                                     )
-                                     .executes(
+diff --git a/net/minecraft/server/commands/data/DataCommands.java b/net/minecraft/server/commands/data/DataCommands.java
+index eb36eda748ea163e953487f18e45d25ac657d68d0297cf75018db8e8facd3010..4a049957ca60dcdf9f61fdf7ae5dde7ddce38aa06c8cc40180972a61b2577653 100644
+--- a/net/minecraft/server/commands/data/DataCommands.java
++++ b/net/minecraft/server/commands/data/DataCommands.java
+@@ -549,7 +549,6 @@ public class DataCommands {
+             case CompoundTag compoundTag -> compoundTag.size();
+             case StringTag(String value) -> value.length();
+             case EndTag ignored -> throw ERROR_GET_NON_EXISTENT.create(path.toString());
+-            default -> throw new MatchException(null, null);
+         };
+         source.sendSuccess(() -> {
+             return accessor.getPrintSuccess(tag);
 diff --git a/net/minecraft/server/dedicated/Settings.java b/net/minecraft/server/dedicated/Settings.java
-index b7093d0902efef63259d7033d429e6b959878cfd7545f49dc15c6a7a98e43d4d..e0bafebf9d42cd8461f20302e46bd8785ef3a5d69dcacf2a0496a86f5ee5b48c 100644
+index 1d6747367902a1ced1cfd9bf94f56c64bbb481a780241e48c9bc58c7ffb2e66b..c910b8438468541b69d7842642dcad3a232c7009147404d4aff1c9a03b0bd88f 100644
 --- a/net/minecraft/server/dedicated/Settings.java
 +++ b/net/minecraft/server/dedicated/Settings.java
 @@ -123,7 +123,7 @@ public abstract class Settings<T extends Settings<T>> {
@@ -1590,7 +1717,7 @@ index 1ff4877724a1afa3212e809ab7ac0e05c298afbe934283cd9b3083fbbda04893..404c6caf
              }
          }
 diff --git a/net/minecraft/server/jsonrpc/IncomingRpcMethods.java b/net/minecraft/server/jsonrpc/IncomingRpcMethods.java
-index fa9ef415e5808ea0ae411b94c0f9c55eb504dc99f2c34f0f1679582a8491185d..bacc89ffa99e1a16be61f56f5b42c0a2de2719c228393f81c864f297f459dccd 100644
+index c3ed997ec53d35a42fb092526e9c503865ab4a9a735dce60cd6efbdfffee8352..e4d8ce96d1ba684cc50a163810652567aac3be387e1a57fe3656100890821120 100644
 --- a/net/minecraft/server/jsonrpc/IncomingRpcMethods.java
 +++ b/net/minecraft/server/jsonrpc/IncomingRpcMethods.java
 @@ -363,9 +363,9 @@ public class IncomingRpcMethods {
@@ -1710,7 +1837,7 @@ index b05f2222b53e1b9ee727fb3da68210d5aa625c28353974819ba6f9f8ba06d1d3..ef778f50
                                  .forGetter(GameRulesService.GameRuleUpdate::value)
                          )
 diff --git a/net/minecraft/server/level/ChunkTaskPriorityQueue.java b/net/minecraft/server/level/ChunkTaskPriorityQueue.java
-index f3cf32fc7037c9502b87b325f4b7b966b8ee6e46e7bf42f95dac40029de55f59..96e9dcb3e9fcad40bc31cddd2388ba49f55642355343570842bbf555af826b92 100644
+index 4c4831a0eccc8833d97197f4fb28b4f3bfda6e5a7cedf7066d0565029a4dd60b..0ec20ac26ae0accd2a0187393b2b1ef9e532a9ba2b7e691a716a6f4db2226eef 100644
 --- a/net/minecraft/server/level/ChunkTaskPriorityQueue.java
 +++ b/net/minecraft/server/level/ChunkTaskPriorityQueue.java
 @@ -13,7 +13,7 @@ public class ChunkTaskPriorityQueue {
@@ -1723,10 +1850,10 @@ index f3cf32fc7037c9502b87b325f4b7b966b8ee6e46e7bf42f95dac40029de55f59..96e9dcb3
          .toList();
      private volatile int topPriorityQueueIndex = PRIORITY_LEVEL_COUNT;
 diff --git a/net/minecraft/server/network/ServerGamePacketListenerImpl.java b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
-index 426ee455034cb90ad0e1823a078688a55303205a965a043bba62471ef42ec8ff..caeec9a978191a71f554476724db1a0057944975f1bd4fb9dbfb9a07d7e79a8c 100644
+index be634840ea0b4844a1c2e849bfb5ead01ad8c0f5d920ed4dfb55ff00d4160f2c..70a4a0d481679ac333724e9b8c080f588b169a5113ee405bed73c282d98aeb10 100644
 --- a/net/minecraft/server/network/ServerGamePacketListenerImpl.java
 +++ b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
-@@ -1126,7 +1126,7 @@ public class ServerGamePacketListenerImpl
+@@ -1123,7 +1123,7 @@ public class ServerGamePacketListenerImpl
              ItemStack writtenBook = carried.transmuteCopy(Items.WRITTEN_BOOK);
              writtenBook.remove(DataComponents.WRITABLE_BOOK_CONTENT);
              List<Filterable<Component>> pages = contents.stream().map(page -> {
@@ -1735,6 +1862,18 @@ index 426ee455034cb90ad0e1823a078688a55303205a965a043bba62471ef42ec8ff..caeec9a9
              }).toList();
              writtenBook.set(
                  DataComponents.WRITTEN_BOOK_CONTENT,
+diff --git a/net/minecraft/server/network/config/PrepareSpawnTask.java b/net/minecraft/server/network/config/PrepareSpawnTask.java
+index 1a5e1ddbbae8817a860981e6c3709bc6a330542d2f6ad2f4b8ed762ef1d5cc7e..156f96f6f6ce358e8ee94cf76368ee08fee60afa831e8bcad9ccea5bf42a266e 100644
+--- a/net/minecraft/server/network/config/PrepareSpawnTask.java
++++ b/net/minecraft/server/network/config/PrepareSpawnTask.java
+@@ -80,7 +80,6 @@ public class PrepareSpawnTask implements ConfigurationTask {
+                 }
+             }
+             case PrepareSpawnTask.Ready ignored -> true;
+-            default -> throw new MatchException(null, null);
+         };
+     }
+ 
 diff --git a/net/minecraft/server/packs/metadata/MetadataSectionType.java b/net/minecraft/server/packs/metadata/MetadataSectionType.java
 index 984145c9e5821c04f3cacf358a79aa05274ce0831a2d652badf3c8ec57027b5f..9296ec65cb9fe05aee4df073f1f40b866003b70f1bd0cef206cff09336e87ae8 100644
 --- a/net/minecraft/server/packs/metadata/MetadataSectionType.java
@@ -1746,6 +1885,18 @@ index 984145c9e5821c04f3cacf358a79aa05274ce0831a2d652badf3c8ec57027b5f..9296ec65
 -            return type == this.type ? Optional.of(this.value) : Optional.empty();
 +            return type == this.type ? Optional.of((U)this.value) : Optional.empty();
          }
+     }
+ }
+diff --git a/net/minecraft/server/permissions/PermissionProviderCheck.java b/net/minecraft/server/permissions/PermissionProviderCheck.java
+index 0864add2fbff057d33678c69f95efac7eb245f14d1df19a4c0bb4634b939420e..6340bf9e00a45a4b8fe28417f618b76a3de7eafb3e4bac03495111ba0ae03891 100644
+--- a/net/minecraft/server/permissions/PermissionProviderCheck.java
++++ b/net/minecraft/server/permissions/PermissionProviderCheck.java
+@@ -12,6 +12,6 @@ public record PermissionProviderCheck<T extends PermissionSetSupplier>(Permissio
+     }
+ 
+     public <S extends PermissionSetSupplier> PermissionProviderCheck<S> cast() {
+-        return this;
++        return (PermissionProviderCheck<S>)this;
      }
  }
 diff --git a/net/minecraft/util/AbstractListBuilder.java b/net/minecraft/util/AbstractListBuilder.java
@@ -1774,10 +1925,26 @@ index 7d1a5c70112fe4f1fa2a689793d5c65846886e55a23e435ecdda2faf6bd46c15..41af5c21
      }
  
 diff --git a/net/minecraft/util/CubicSpline.java b/net/minecraft/util/CubicSpline.java
-index 1d26dfe1c368e81476499af788d29f67d2a353e739c667414ca135405b461b41..a90af08ee417a402cd558ab560cd12718f791c47666874e1b882c07425480cb7 100644
+index 5cd47a1b6c785551f38cbf65dd1d49b1b7a138293bb665f9c3540e5a0d850ae8..acdeb531d4f8a465208a77c5bdb81d7b181d137a4762f52247fa4df4e11295e1 100644
 --- a/net/minecraft/util/CubicSpline.java
 +++ b/net/minecraft/util/CubicSpline.java
-@@ -64,15 +64,15 @@ public sealed interface CubicSpline<I> permits CubicSpline.Multipoint, CubicSpli
+@@ -33,7 +33,6 @@ public sealed interface CubicSpline<I> permits CubicSpline.Multipoint, CubicSpli
+         return switch (spline) {
+             case CubicSpline.Multipoint<I> multipoint -> CubicSpline.Multipoint.sample(multipoint, coordinate);
+             case CubicSpline.Constant<I> constant -> constant.value();
+-            default -> throw new MatchException(null, null);
+         };
+     }
+ 
+@@ -51,7 +50,6 @@ public sealed interface CubicSpline<I> permits CubicSpline.Multipoint, CubicSpli
+                 }
+             };
+             case CubicSpline.Constant<I> constant -> BoundedFloatFunction.constant(constant.value());
+-            default -> throw new MatchException(null, null);
+         };
+     }
+ 
+@@ -64,16 +62,15 @@ public sealed interface CubicSpline<I> permits CubicSpline.Multipoint, CubicSpli
                          e -> {
                              return e.map(
                                  CubicSpline.Constant::new,
@@ -1791,12 +1958,13 @@ index 1d26dfe1c368e81476499af788d29f67d2a353e739c667414ca135405b461b41..a90af08e
                              return switch (spline) {
 -                                case CubicSpline.Constant(float value) -> Either.left(value);
 -                                case CubicSpline.Multipoint<I> multipoint -> Either.right(multipoint);
+-                                default -> throw new MatchException(null, null);
 +                                case CubicSpline.Constant(float value) -> Either.<Float, Multipoint<I>>left(value);
 +                                case CubicSpline.Multipoint<I> multipoint -> Either.<Float, Multipoint<I>>right(multipoint);
-                                 default -> throw new MatchException(null, null);
                              };
                          }
-@@ -168,7 +168,7 @@ public sealed interface CubicSpline<I> permits CubicSpline.Multipoint, CubicSpli
+                     );
+@@ -168,7 +165,7 @@ public sealed interface CubicSpline<I> permits CubicSpline.Multipoint, CubicSpli
  
          @Override
          public <R extends BoundedFloatFunction<?>> CubicSpline<R> mapCoordinates(final Function<I, R> mapper) {
@@ -1819,10 +1987,10 @@ index 2d20146c0ae8faae1e4d41055049b180b698a9585d5534932cd817a3a8f0b4ca..4499310e
                  });
              }
 diff --git a/net/minecraft/util/ExtraCodecs.java b/net/minecraft/util/ExtraCodecs.java
-index a0b1326fdddd91468d425d36ee033512acf8df19d95d8290f4a3c81a254800e6..3335bc69ed36319d664f2aec5d4cce46c923c33eba79dc6224ce2923f63c4f3b 100644
+index c01fab57d5a4ae900ce9f4ad31e68424bf14c0e465ffc2b5f928869898ffbcc9..70bce091ada855a73b38b60bc1eb0d6e7bd1f2a08439adf1eba918912e90a207 100644
 --- a/net/minecraft/util/ExtraCodecs.java
 +++ b/net/minecraft/util/ExtraCodecs.java
-@@ -384,7 +384,7 @@ public class ExtraCodecs {
+@@ -385,7 +385,7 @@ public class ExtraCodecs {
          }, p -> {
              return ImmutableList.of(getMin.apply((I)p), getMax.apply((I)p));
          });
@@ -1831,7 +1999,7 @@ index a0b1326fdddd91468d425d36ee033512acf8df19d95d8290f4a3c81a254800e6..3335bc69
                  i -> {
                      return i.group(
                              pointCodec.fieldOf(lowerBoundName).forGetter(Pair::getFirst),
-@@ -807,7 +807,7 @@ public class ExtraCodecs {
+@@ -816,7 +816,7 @@ public class ExtraCodecs {
              public <T> RecordBuilder<T> encode(final V input, final DynamicOps<T> ops, final RecordBuilder<T> builder) {
                  K type = (K)typeGetter.apply(input);
                  builder.add(typeKey, typeCodec.encodeStart(ops, type));
@@ -1854,10 +2022,10 @@ index 775cab64f718c7c3d6fa2a07d75b44f40852b78d097c59a519b7f1622bcb84f2..4535412f
          )
          .thenComparing(Pair::getSecond, HASH_COMPARATOR);
 diff --git a/net/minecraft/util/PlaceholderLookupProvider.java b/net/minecraft/util/PlaceholderLookupProvider.java
-index 5715c806a84ace94d1e0e3c7a57c9b12640c75974fd061a687b2a00fb4eba5a0..23ed269f90753b6ead5db0c49d1487ecc782cddb81b9fcf96e015e4c3409b6a6 100644
+index 184e499441f065158a9e2e3e7bb6bf2f8c92a0342c3f75b69c7125e4f4b8ffeb..86af296ef2f7c4c50eaa0f477e20574bf85005203429babfea4c03dbaeeeac03 100644
 --- a/net/minecraft/util/PlaceholderLookupProvider.java
 +++ b/net/minecraft/util/PlaceholderLookupProvider.java
-@@ -104,7 +104,7 @@ public class PlaceholderLookupProvider implements HolderGetter.Provider {
+@@ -86,7 +86,7 @@ public class PlaceholderLookupProvider implements HolderGetter.Provider {
          }
  
          public <T> HolderGetter<T> castAsLookup() {
@@ -1880,10 +2048,10 @@ index 42fd78084fd40f0a19f420eb944a859e24b4c095f31a33b7715f2c139a48c4e0..bf3db29f
  
      public static <T> SortedArraySet<T> create(final Comparator<T> comparator) {
 diff --git a/net/minecraft/util/Util.java b/net/minecraft/util/Util.java
-index c797e7120cee650d999b38749bd45f2e2639b22bf0bc02906132d528e11f8cc7..c33263155574bdd493a8b43da8c7cce2e3f14237a23f930e3fb8fb81ba173b57 100644
+index b42db58eb745eb0437e7382ddcda6711c98790e6ab0b63d8dc21950d0c2f4c38..9275e6782c50e0be9689f94b7ff32348d90112b195ae1c92592911f271496c68 100644
 --- a/net/minecraft/util/Util.java
 +++ b/net/minecraft/util/Util.java
-@@ -700,7 +700,7 @@ public class Util {
+@@ -687,7 +687,7 @@ public class Util {
      public static <K extends Enum<K>, V> Map<K, V> makeEnumMap(final Class<K> keyType, final Function<K, V> function) {
          EnumMap<K, V> map = new EnumMap<>(keyType);
  
@@ -1893,10 +2061,10 @@ index c797e7120cee650d999b38749bd45f2e2639b22bf0bc02906132d528e11f8cc7..c3326315
          }
  
 diff --git a/net/minecraft/util/datafix/DataFixers.java b/net/minecraft/util/datafix/DataFixers.java
-index 18877c0a8bf5dfd66274ed7608ba9ee9cd90b1f45078bf4a90c9452f00f2c3b2..5f14ee939519fe30376e8f080cd7fa9b1e7941e345ba51f9a31486a83b220958 100644
+index 48ba4d9e42bbde9c05aa4d9e4ed1d70f4b1ac18e07cb07aed6ca6d99712941d9..1f19ec0f0e45bc34ff6dc6cb542894db790348e7417b53dc4fc29a859af0260b 100644
 --- a/net/minecraft/util/datafix/DataFixers.java
 +++ b/net/minecraft/util/datafix/DataFixers.java
-@@ -1392,7 +1392,7 @@ public class DataFixers {
+@@ -1355,7 +1355,7 @@ public class DataFixers {
                  References.ENTITY,
                  "minecraft:cat",
                  "CatType",
@@ -1905,7 +2073,7 @@ index 18877c0a8bf5dfd66274ed7608ba9ee9cd90b1f45078bf4a90c9452f00f2c3b2..5f14ee93
                      m.defaultReturnValue("minecraft:tabby");
                      m.put(0, "minecraft:tabby");
                      m.put(1, "minecraft:black");
-@@ -1436,7 +1436,7 @@ public class DataFixers {
+@@ -1399,7 +1399,7 @@ public class DataFixers {
                  References.ENTITY,
                  "minecraft:frog",
                  "Variant",
@@ -1928,7 +2096,7 @@ index fdb444604d627d74d530acde3fe8d86e8441b0a6ccd8ec2ade75135336aa6df0..5cafc59a
          }).result().orElse(tag);
      }
 diff --git a/net/minecraft/util/datafix/fixes/ChunkBedBlockEntityInjecterFix.java b/net/minecraft/util/datafix/fixes/ChunkBedBlockEntityInjecterFix.java
-index 65d77f66d3cc0f1738113df6eeaec03b78fbebe108ba67ed10c642c5eb8bd4ca..09a3b38fae00998fc22898eedac027470f73ccd3d2559543ab663252ec9eb2b5 100644
+index e5859407a75355d1b27adc603fe7058aa24f8fc34f5c6d97dbd7bd742e847816..50c1f0bbc64de9f81fdc19ec8eae8f929c9fd62f1f5e7230ae1d196d141ac928 100644
 --- a/net/minecraft/util/datafix/fixes/ChunkBedBlockEntityInjecterFix.java
 +++ b/net/minecraft/util/datafix/fixes/ChunkBedBlockEntityInjecterFix.java
 @@ -39,8 +39,8 @@ public class ChunkBedBlockEntityInjecterFix extends DataFix {
@@ -1965,10 +2133,10 @@ index a4dadc3153f31f1078b819ea0d617dda8bdfbc0e0e4e10019d1de5adca444c3b..6a5a1cad
                  .put(tag.createString("x"), tag.createInt(sectionX * 16 + relativeX))
                  .put(tag.createString("y"), tag.createInt(sectionY * 16 + relativeY))
 diff --git a/net/minecraft/util/datafix/fixes/EntitySpawnerItemVariantComponentFix.java b/net/minecraft/util/datafix/fixes/EntitySpawnerItemVariantComponentFix.java
-index 713948d03a56cbe9d9cb8c37b90024413f724606a3b0c6e24494196ffa6fdac3..03b30155a6bc33bf4aa50f349f94123c1593d950bfec3f6c363498cb9d88a56e 100644
+index a1d96105fbe0b380b9210784a7ba9102a7683e3a9292842fbd64721f84086f03..b87488c1bc240226fadf9ae84ab56318cc2c43d1786e20062e399fb811c2bb94 100644
 --- a/net/minecraft/util/datafix/fixes/EntitySpawnerItemVariantComponentFix.java
 +++ b/net/minecraft/util/datafix/fixes/EntitySpawnerItemVariantComponentFix.java
-@@ -35,13 +35,13 @@ public class EntitySpawnerItemVariantComponentFix extends DataFix {
+@@ -34,13 +34,13 @@ public class EntitySpawnerItemVariantComponentFix extends DataFix {
  
                  return switch (id) {
                      case "minecraft:salmon_bucket" -> input.updateTyped(
@@ -1986,7 +2154,7 @@ index 713948d03a56cbe9d9cb8c37b90024413f724606a3b0c6e24494196ffa6fdac3..03b30155
                      case "minecraft:painting" -> input.updateTyped(
                          componentsFinder,
 diff --git a/net/minecraft/util/datafix/fixes/FixWolfHealth.java b/net/minecraft/util/datafix/fixes/FixWolfHealth.java
-index 2fc0d1c2f7800e3add187c90bd1b9e36f519072d5690ab0fb87c438eeef8da71..49e0abd2f576d86a503cf693a14c10286ce60f76038d108419f779a316af2bb8 100644
+index b66a4ce2e3a4c81e4cc6bba995a3cb86bba3e14360db5b97a2aa6758c63ec1b2..9bf24bcb289596329f41f81eea384697c6dad9074bee1d282c2ad5b3a8415887 100644
 --- a/net/minecraft/util/datafix/fixes/FixWolfHealth.java
 +++ b/net/minecraft/util/datafix/fixes/FixWolfHealth.java
 @@ -21,7 +21,7 @@ public class FixWolfHealth extends NamedEntityFix {
@@ -2012,7 +2180,7 @@ index b0cacb08de8f53ce6685cd88784859c94351e069eaac66c945dae9aa42caddf3..23d0b292
                              return vex.update(DSL.remainderFinder(), this::fixVex);
                          })
 diff --git a/net/minecraft/util/datafix/fixes/LeavesFix.java b/net/minecraft/util/datafix/fixes/LeavesFix.java
-index 7eea17896f774938d1afcb953b84981e726baf04d9ed9f03efd3c25a1c7b064a..5a87570e2ae19870301234d802a1d0b9a134fe4a331e09c722518e9ddc0dfdee 100644
+index da804b18c72b5f2ce5a1f32632bad6b7416f045a3bc4e4ae809b830f1eb0c1af..93469e8e8c690d190093c799a4f5bd7a8833fc553ef895762d31b4b81188cad4 100644
 --- a/net/minecraft/util/datafix/fixes/LeavesFix.java
 +++ b/net/minecraft/util/datafix/fixes/LeavesFix.java
 @@ -377,7 +377,7 @@ public class LeavesFix extends DataFix {
@@ -2085,6 +2253,89 @@ index 721db2f88ba91aba5c439a36186320083e75a0069ba85e42add2f2623a3e3e07..25cbf458
                          );
                      }
  
+diff --git a/net/minecraft/util/filefix/virtualfilesystem/CopyOnWriteFSProvider.java b/net/minecraft/util/filefix/virtualfilesystem/CopyOnWriteFSProvider.java
+index 884d341662d8d38d4ab7ecc86c19d8357ccc4db8a18696b5e01392ca2232e79b..f12693a9e540e3c8b6f7b3427d312e5d99844346e10f22a9934b9830c902a2e1 100644
+--- a/net/minecraft/util/filefix/virtualfilesystem/CopyOnWriteFSProvider.java
++++ b/net/minecraft/util/filefix/virtualfilesystem/CopyOnWriteFSProvider.java
+@@ -127,7 +127,6 @@ public class CopyOnWriteFSProvider extends FileSystemProvider {
+                 yield channelFactory.newChannel(fileNode.storagePath(), options, attrs);
+             }
+             case DirectoryNode var14 -> throw new CowFSFileSystemException(cowPath + ": not a regular file");
+-            default -> throw new MatchException(null, null);
+         });
+     }
+ 
+@@ -281,7 +280,6 @@ public class CopyOnWriteFSProvider extends FileSystemProvider {
+         Path checkPath = switch (node) {
+             case DirectoryNode var9 -> this.fs.tmpDirectory();
+             case FileNode file -> file.storagePath();
+-            default -> throw new MatchException(null, null);
+         };
+         checkPath.getFileSystem().provider().checkAccess(checkPath, modes);
+     }
+@@ -316,7 +314,6 @@ public class CopyOnWriteFSProvider extends FileSystemProvider {
+                 : null;
+             case DirectoryNode var9 -> type == BasicFileAttributeView.class ? DUMMY_DIRECTORY_VIEW : null;
+             case FileNode file -> Files.getFileAttributeView(file.storagePath(), type, options);
+-            default -> throw new MatchException(null, null);
+         });
+     }
+ 
+@@ -330,7 +327,6 @@ public class CopyOnWriteFSProvider extends FileSystemProvider {
+         return (A)(switch (node) {
+             case DirectoryNode var9 -> DummyFileAttributes.DIRECTORY;
+             case FileNode file -> Files.readAttributes(file.storagePath(), type, options);
+-            default -> throw new MatchException(null, null);
+         });
+     }
+ 
+diff --git a/net/minecraft/util/filefix/virtualfilesystem/CopyOnWriteFileSystem.java b/net/minecraft/util/filefix/virtualfilesystem/CopyOnWriteFileSystem.java
+index 67526f63659ad3133f79df2b7682653fa1b35eb8cf573e8e2ac6c81b66e07b23..4eb26581f1b2d584c1175f266031feb089caf3dc39d1ed97eaecbde4b7555978 100644
+--- a/net/minecraft/util/filefix/virtualfilesystem/CopyOnWriteFileSystem.java
++++ b/net/minecraft/util/filefix/virtualfilesystem/CopyOnWriteFileSystem.java
+@@ -235,8 +235,6 @@ public class CopyOnWriteFileSystem extends FileSystem {
+                     result.directories.add(target);
+                     this.collectMoveOperations(target, directoryNode, result);
+                     break;
+-                default:
+-                    throw new MatchException(null, null);
+             }
+         }
+     }
+diff --git a/net/minecraft/util/monomorphizer/MonomorphicDelegateTemplate.java b/net/minecraft/util/monomorphizer/MonomorphicDelegateTemplate.java
+index 3656dcff3f1134d326d535bc36482374910354be4c7c878a28a1160022d03a75..6fe9dae1b12a033077c8c11da5f6f97b78c468e2427ea04c6f3809ca7c3d9cfd 100644
+--- a/net/minecraft/util/monomorphizer/MonomorphicDelegateTemplate.java
++++ b/net/minecraft/util/monomorphizer/MonomorphicDelegateTemplate.java
+@@ -211,22 +211,15 @@ record MonomorphicDelegateTemplate<Target>(byte[] classBytes) {
+         }
+ 
+         private void transformCodeElement(final CodeBuilder code, final CodeElement element) {
+-            CodeElement var3 = element;
+-            switch (var3) {
+-                case LoadInstruction load when load.slot() == code.receiverSlot():
+-                    code.ldc(this.targetInstanceCondy);
+-                    return;
+-                case StoreInstruction store when store.slot() == code.receiverSlot():
++            switch (element) {
++                case LoadInstruction load when load.slot() == code.receiverSlot() -> code.ldc(this.targetInstanceCondy);
++                case StoreInstruction store when store.slot() == code.receiverSlot() ->
+                     throw new IllegalStateException("Encountered store to receiver slot (how?): " + store);
+-                case InvokeInstruction invoke when invoke.owner().matches(this.targetClassDesc):
++                case InvokeInstruction invoke when invoke.owner().matches(this.targetClassDesc) ->
+                     this.transformInvokeOnThisType(code, invoke);
+-                    return;
+-                case LocalVariable var8 when var3 instanceof LocalVariable || var3 instanceof LocalVariableType:
+-                case /* $VF: Unexpected constant type Ljava/lang/classfile/CodeElement; */ 4 when var3 instanceof LocalVariable
+-    || var3 instanceof LocalVariableType:
+-                    return;
+-                default:
+-                    code.with(element);
++                case LocalVariable _, LocalVariableType _ -> {
++                }
++                default -> code.with(element);
+             }
+         }
+ 
 diff --git a/net/minecraft/world/attribute/EnvironmentAttributeMap.java b/net/minecraft/world/attribute/EnvironmentAttributeMap.java
 index 2a0d3bfc52a8fe33cd81432beac7f308f2dbd8edb44651b8847b97eaa23b4732..f580753dcb888c09aaa3bebf93d0e132d2a2c26661eff12e8f4d6608ce09bf2e 100644
 --- a/net/minecraft/world/attribute/EnvironmentAttributeMap.java
@@ -2100,6 +2351,42 @@ index 2a0d3bfc52a8fe33cd81432beac7f308f2dbd8edb44651b8847b97eaa23b4732..f580753d
                  });
          }
      );
+diff --git a/net/minecraft/world/attribute/EnvironmentAttributeSystem.java b/net/minecraft/world/attribute/EnvironmentAttributeSystem.java
+index 79fb565a318e673ee59c80d0ca4b2bd0a7a42f83500dc49a8c1622cb0b9268b5..93696f059d8275d19accdf3cb2ef29914b53626b1aee762fbd83aa1894fba9aa 100644
+--- a/net/minecraft/world/attribute/EnvironmentAttributeSystem.java
++++ b/net/minecraft/world/attribute/EnvironmentAttributeSystem.java
+@@ -219,7 +219,6 @@ public class EnvironmentAttributeSystem implements EnvironmentAttributeReader {
+             case EnvironmentAttributeLayer.Constant var5 -> "Constant";
+             case EnvironmentAttributeLayer.TimeBased var6 -> "Time-based";
+             case EnvironmentAttributeLayer.Positional var7 -> "Positional";
+-            default -> throw new MatchException(null, null);
+         };
+     }
+ 
+@@ -417,7 +416,6 @@ public class EnvironmentAttributeSystem implements EnvironmentAttributeReader {
+                     case EnvironmentAttributeLayer.Positional<Value> positionalLayer -> positionalLayer.applyPositional(
+                         result, Objects.requireNonNull(pos), biomeInterpolator
+                     );
+-                    default -> throw new MatchException(null, null);
+                 });
+             }
+ 
+@@ -434,7 +432,6 @@ public class EnvironmentAttributeSystem implements EnvironmentAttributeReader {
+                         result, this.cacheTickId
+                     );
+                     case EnvironmentAttributeLayer.Positional<Value> ignored -> result;
+-                    default -> throw new MatchException(null, null);
+                 });
+             }
+ 
+@@ -462,7 +459,6 @@ public class EnvironmentAttributeSystem implements EnvironmentAttributeReader {
+                         case EnvironmentAttributeLayer.Positional<Value> positionalLayer -> pos != null
+                             ? positionalLayer.applyPositional(result, pos, biomeInterpolator)
+                             : result;
+-                        default -> throw new MatchException(null, null);
+                     });
+                 }
+ 
 diff --git a/net/minecraft/world/attribute/modifier/AttributeModifier.java b/net/minecraft/world/attribute/modifier/AttributeModifier.java
 index dfad1e3e389e03c9139ab8c3b5ac8abc36496ab4331c0ff66e450094bf7f6a74..9e9b46ea0b751e9c976c88a3c1052277e1ac7d80e55c8db48f26ed990705aa81 100644
 --- a/net/minecraft/world/attribute/modifier/AttributeModifier.java
@@ -2184,10 +2471,10 @@ index 7409777a3b7b3fa597264c6cd11dc790fb2611bac20e0969d4eaa5a7979ba921..5cbd1165
  
      @Override
 diff --git a/net/minecraft/world/entity/SpawnPlacements.java b/net/minecraft/world/entity/SpawnPlacements.java
-index f848776ad7d5fe069a20a68475dc9a395aa214599746ca06ebc67f8d16225f48..c8224b682dedfac3e1547dcf63f321ec9910e9bcad206dd10e493ae74da9bc99 100644
+index e38e9937c397dab99c36319342403966ab4c51515aad72dfa4d71275b965cfc4..571d5af7a7501a42f995a3bc9b5ff1358299556c392b50c80bc1c823446c69d5 100644
 --- a/net/minecraft/world/entity/SpawnPlacements.java
 +++ b/net/minecraft/world/entity/SpawnPlacements.java
-@@ -92,7 +92,7 @@ public class SpawnPlacements {
+@@ -91,7 +91,7 @@ public class SpawnPlacements {
          }
  
          SpawnPlacements.Data data = DATA_BY_TYPE.get(type);
@@ -2197,42 +2484,58 @@ index f848776ad7d5fe069a20a68475dc9a395aa214599746ca06ebc67f8d16225f48..c8224b68
  
      static {
 diff --git a/net/minecraft/world/entity/SteppedInterpolationHandler.java b/net/minecraft/world/entity/SteppedInterpolationHandler.java
-index 6f184ee62e51b9a699558e1d24b6c967972073afcb239b9d193802140725b072..1c4b47e7a918817ef89a8b1e3d7b6ad29b96eb5011a30d39302a32231c227099 100644
+index 5daa0fa33932fa72ca05786e3855f66554f00b40f17a7043911d03d2525e7701..8ceb99447c313fe6997916443418e5d96dcfff38dca9cbcb214ab46c71c30658 100644
 --- a/net/minecraft/world/entity/SteppedInterpolationHandler.java
 +++ b/net/minecraft/world/entity/SteppedInterpolationHandler.java
-@@ -128,24 +128,19 @@ public class SteppedInterpolationHandler extends AbstractInterpolationHandler {
-                     this.addStep(pos, yRot, xRot, interpolationSteps);
+@@ -162,33 +162,7 @@ public class SteppedInterpolationHandler extends AbstractInterpolationHandler {
+                 case PositionPath.Linear(Vec3 pos):
+                     this.addStep(pos, yRot, xRot, weight);
                      break;
-                 case PositionPath.Stepped var9: {
+-                case PositionPath.Stepped var9:
 -                    PositionPath.Stepped var10000 = var9;
 -
-                     try {
+-                    try {
 -                        var10000.endPosition();
-+                        var9.endPosition();
-                     } catch (Throwable var17) {
-                         throw new MatchException(var17.toString(), var17);
-                     }
- 
+-                    } catch (Throwable var18) {
+-                        throw new MatchException(var18.toString(), var18);
+-                    }
+-
 -                    var10000 = var9;
 -
-+                    List<PositionStep> steps;
-                     try {
--                        var24 = var10000.steps();
-+                        steps = var9.steps();
-                     } catch (Throwable var16) {
-                         throw new MatchException(var16.toString(), var16);
-                     }
- 
--                    List totalInterpolationTicks = var24;
+-                    try {
+-                        var25 = var10000.steps();
+-                    } catch (Throwable var17) {
+-                        throw new MatchException(var17.toString(), var17);
+-                    }
+-
+-                    List totalInterpolationTicks = var25;
 -                    List<PositionStep> steps = totalInterpolationTicks;
+-                    var10000 = var9;
+-
+-                    try {
+-                        var10000.startImmediately();
+-                    } catch (Throwable var16) {
+-                        throw new MatchException(var16.toString(), var16);
+-                    }
+-
++                case PositionPath.Stepped(_, List<PositionStep> steps, _):
                      if (yRot == this.yRot() && xRot == this.xRot()) {
                          for (PositionStep step : steps) {
                              this.addStep(step.position(), yRot, xRot, step.tickOffset());
+@@ -211,8 +185,6 @@ public class SteppedInterpolationHandler extends AbstractInterpolationHandler {
+                         );
+                     }
+                     break;
+-                default:
+-                    throw new MatchException(null, null);
+             }
+         }
+ 
 diff --git a/net/minecraft/world/entity/ai/Brain.java b/net/minecraft/world/entity/ai/Brain.java
-index cad0c9c749ce876856c902704387626ef2d572d48a00b67c7ef0e5deb80dac44..cc780a28f8049f28e914593432128168ea002edca82c32eccbc9525579782472 100644
+index e314594f622c9ebdebca09fb568762dceb1c9ce438975d60f48809d204f3534c..8a775e669cf7c146a8b19ecb3b34c933be8d0691fb70d436a8f0d049ebbdbe35 100644
 --- a/net/minecraft/world/entity/ai/Brain.java
 +++ b/net/minecraft/world/entity/ai/Brain.java
-@@ -245,7 +245,7 @@ public class Brain<E extends LivingEntity> {
+@@ -248,7 +248,7 @@ public class Brain<E extends LivingEntity> {
      private static <U> void callVisitor(
          final Brain.Visitor visitor, final MemoryModuleType<U> memoryModuleType, final MemorySlot<?> slot
      ) {
@@ -2255,7 +2558,7 @@ index 96e38fd148cbdf682ecc5cee5d4f35ba3b3dc6f9e548525b92d836886aa47a32..c206ef76
                                              walkTarget.set(
                                                  new WalkTarget(
 diff --git a/net/minecraft/world/entity/animal/allay/Allay.java b/net/minecraft/world/entity/animal/allay/Allay.java
-index 34828c0d3884b0819dbc91951a15c4d48bb01042d5984911bdb760203df29d72..c5d88ae12661eaf1ff19c8ebb27a58f13be690b54e5743bfec2f3654e773951f 100644
+index 3fdd632a58d0947b9284f25ce7861c0e9ccdeecab11c3824723c8030cdf04051..9771e1aceebd38d6203d762d21096734af3dcb80d9c346081f0d7124ff7fc753 100644
 --- a/net/minecraft/world/entity/animal/allay/Allay.java
 +++ b/net/minecraft/world/entity/animal/allay/Allay.java
 @@ -137,7 +137,7 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
@@ -2290,10 +2593,10 @@ index ca7a5cd12a88d61d8969ec22538ae16fbceae0816f9db6cdb7f79b990646400d..b0458371
                          Pair.of(RandomStroll.fly(1.0F), 2),
                          Pair.of(SetWalkTargetFromLookTarget.create(1.0F, 3), 2),
 diff --git a/net/minecraft/world/entity/animal/armadillo/Armadillo.java b/net/minecraft/world/entity/animal/armadillo/Armadillo.java
-index 17e62132429d4f04f06094a8089bb8fb52bd91e07d95cb1f041a3c3f510501fd..6729ff809afc9b4aaffaa724775dfe185cbeaa391a409615be2920e08bafc514 100644
+index 26376d42aabee7639589f3d7983cb4e1af249e171aff8d00d54c0cb42241c7d3..0440c21ebe8693a8ee74c727aec0eeb590c415ebe95c6a4319cf030b03b97361 100644
 --- a/net/minecraft/world/entity/animal/armadillo/Armadillo.java
 +++ b/net/minecraft/world/entity/animal/armadillo/Armadillo.java
-@@ -145,7 +145,7 @@ public class Armadillo extends Animal {
+@@ -143,7 +143,7 @@ public class Armadillo extends Animal {
  
      @Override
      public Brain<Armadillo> getBrain() {
@@ -2303,10 +2606,10 @@ index 17e62132429d4f04f06094a8089bb8fb52bd91e07d95cb1f041a3c3f510501fd..6729ff80
  
      @Override
 diff --git a/net/minecraft/world/entity/animal/axolotl/Axolotl.java b/net/minecraft/world/entity/animal/axolotl/Axolotl.java
-index 5f8b1814b217e034aef5d9c40a690daf2537c3bff4dc8a7a2740850bd8ca0451..582b7df63e5eeb8ad8fa39a24455dca1aba02b6a0cc99fd280de03585ce92bbd 100644
+index 12dfec5a7fcdd2a68e9f9328d7af3b442db89e7d476d0123ab70fd12d236d7d6..a4f795da19b93260475349fb7e73a1b085012a4e78f355d9e8736544b83734c8 100644
 --- a/net/minecraft/world/entity/animal/axolotl/Axolotl.java
 +++ b/net/minecraft/world/entity/animal/axolotl/Axolotl.java
-@@ -565,7 +565,7 @@ public class Axolotl extends Animal implements Bucketable {
+@@ -562,7 +562,7 @@ public class Axolotl extends Animal implements Bucketable {
  
      @Override
      public Brain<Axolotl> getBrain() {
@@ -2316,10 +2619,10 @@ index 5f8b1814b217e034aef5d9c40a690daf2537c3bff4dc8a7a2740850bd8ca0451..582b7df6
  
      @Override
 diff --git a/net/minecraft/world/entity/animal/camel/Camel.java b/net/minecraft/world/entity/animal/camel/Camel.java
-index cd5d439d1714e44e79dadc111aee55d3682e3bab71057256499483d5622c4c54..23e1d3fa03521ddc4d453702629056fdb5caf3c6d469ef669d4b1afc31521282 100644
+index 9fe4370edecf7091553ac7ea9d06d62a8b88ffb74614234966a10be657aaa8b2..befab7c21badd582dec793a8dd233591e36d8ffb0f0160862cba7b9c533e7b07 100644
 --- a/net/minecraft/world/entity/animal/camel/Camel.java
 +++ b/net/minecraft/world/entity/animal/camel/Camel.java
-@@ -175,7 +175,7 @@ public class Camel extends AbstractHorse {
+@@ -172,7 +172,7 @@ public class Camel extends AbstractHorse {
  
      @Override
      public Brain<Camel> getBrain() {
@@ -2329,7 +2632,7 @@ index cd5d439d1714e44e79dadc111aee55d3682e3bab71057256499483d5622c4c54..23e1d3fa
  
      @Override
 diff --git a/net/minecraft/world/entity/animal/frog/Frog.java b/net/minecraft/world/entity/animal/frog/Frog.java
-index 25d1ab41324ee4d42d009a97badd8c24cd9c6cfc20d9a371a4845837543e54f0..2fb9c3ae4173ab1d71c89bb44a2a279ed821e16a20c08e2effc28a34629b5af5 100644
+index 0c4651897e9008e96617167d5a4c86205cbced5083702ce71a6af7225c3ac0c1..61c56f2b3b95cff7f365df2cc3d9aa50de0f690161e3eb948bc9367f14b9c8e4 100644
 --- a/net/minecraft/world/entity/animal/frog/Frog.java
 +++ b/net/minecraft/world/entity/animal/frog/Frog.java
 @@ -109,7 +109,7 @@ public class Frog extends Animal {
@@ -2355,7 +2658,7 @@ index 589a2ffce18ebc4c548b1277a13fce1910f4d837c037f012a3a8e93606243982..c8dde117
  
      @Override
 diff --git a/net/minecraft/world/entity/animal/goat/Goat.java b/net/minecraft/world/entity/animal/goat/Goat.java
-index 7e62e0ada7254e770959872334f5af397fca3ea96a708275fac35241cb52f808..4c5bdcedb4211a1bf2f20b486e26b5e8754aa59809df751e375f921eaec61324 100644
+index 267174afde1d3487ce47f43a0988dddb04caa6d9719690152e7cedcca2ca0d3a..cfcd7e1f89af8a08777d15fc2b7e0e2c7536ab130fecadb5d59cd6c637411a19 100644
 --- a/net/minecraft/world/entity/animal/goat/Goat.java
 +++ b/net/minecraft/world/entity/animal/goat/Goat.java
 @@ -186,7 +186,7 @@ public class Goat extends Animal {
@@ -2381,10 +2684,10 @@ index a08933fbae5d1049a5f95a902eeb5f7609596a7ff4200aa950c75e6e8aa15865..ad2500f5
                  new MoveToTargetSink(),
                  new CountDownCooldownTicks(MemoryModuleType.TEMPTATION_COOLDOWN_TICKS),
 diff --git a/net/minecraft/world/entity/animal/golem/CopperGolem.java b/net/minecraft/world/entity/animal/golem/CopperGolem.java
-index 1c9a85f5705d800b6d50f37699ed29463334b576165599cab48c8f94fde1f981..900d530a94258f8b564708d39c62b0c5bf86814f9a6a18b275672c7ccbc55877 100644
+index 650bb775f99ad6744fd296dfacf74a6f6e3acd58acd7843ded74a5767b6521f1..88c4c3b94d2aa7e2eb3d787a608b91b5289133bca252945709a05c70984ef2d7 100644
 --- a/net/minecraft/world/entity/animal/golem/CopperGolem.java
 +++ b/net/minecraft/world/entity/animal/golem/CopperGolem.java
-@@ -158,7 +158,7 @@ public class CopperGolem extends AbstractGolem implements ContainerUser, Shearab
+@@ -168,7 +168,7 @@ public class CopperGolem extends AbstractGolem implements ContainerUser, Shearab
  
      @Override
      public Brain<CopperGolem> getBrain() {
@@ -2394,10 +2697,10 @@ index 1c9a85f5705d800b6d50f37699ed29463334b576165599cab48c8f94fde1f981..900d530a
  
      @Override
 diff --git a/net/minecraft/world/entity/animal/happyghast/HappyGhast.java b/net/minecraft/world/entity/animal/happyghast/HappyGhast.java
-index 407767bfbaebb58c382b621e7aa5139c259983acaf73880803e15123490f6baa..382dca11d3ac1957b418bf994e34cd56b78263ca77244be8048529afd48ceb07 100644
+index 6424f476e816e81cb2e490f0f7e7d51229f9259bcf3a879c7ace2122d5dee6b3..a7c9419cd93e31e59ca4b6f0d8431e47cb2a8e0dfc475cb5aac4451ad3f37232 100644
 --- a/net/minecraft/world/entity/animal/happyghast/HappyGhast.java
 +++ b/net/minecraft/world/entity/animal/happyghast/HappyGhast.java
-@@ -418,7 +418,7 @@ public class HappyGhast extends Animal {
+@@ -416,7 +416,7 @@ public class HappyGhast extends Animal {
  
      @Override
      public Brain<HappyGhast> getBrain() {
@@ -2433,7 +2736,7 @@ index 97f7ff72b379b6d2a5baee0a0d8b6259e78c0e6fb32528b88dfb44ee4ca27d35..891bab69
  
      public @Nullable Nautilus getBreedOffspring(final ServerLevel level, final AgeableMob partner) {
 diff --git a/net/minecraft/world/entity/animal/nautilus/ZombieNautilus.java b/net/minecraft/world/entity/animal/nautilus/ZombieNautilus.java
-index e076fac09f65ec8b263d009e55dbfa3fc15642aea3418ec1d3dddf1320d12ef5..107af311c4b5ab6f5c99b9aa55c3ccbd44930059d56bbc9456745c216ca010d1 100644
+index 02af3de533a500351e54d1663ea78b203a29937d063fba90cd723709fb4f0c41..a542fd7502d8a312cbe57dda6481ce11491f22c4337e05c8ac00c587b9f40e7e 100644
 --- a/net/minecraft/world/entity/animal/nautilus/ZombieNautilus.java
 +++ b/net/minecraft/world/entity/animal/nautilus/ZombieNautilus.java
 @@ -76,7 +76,7 @@ public class ZombieNautilus extends AbstractNautilus {
@@ -2446,10 +2749,10 @@ index e076fac09f65ec8b263d009e55dbfa3fc15642aea3418ec1d3dddf1320d12ef5..107af311
  
      @Override
 diff --git a/net/minecraft/world/entity/animal/sniffer/Sniffer.java b/net/minecraft/world/entity/animal/sniffer/Sniffer.java
-index 9807d2374332560b05f2b33d24686472fe165dc117936aba451879f54a1d63b9..1199c62be2ad4cf3c20efb82768409f41ee48937529c198ebff6a02fbf409c98 100644
+index b7ed11a612e3b0dfbc37543b25d68a04a3390a7e35a2be7ba549c383606e2a47..7cc2523c67bee57288c810ac09c371080a7c8c93e10de07aabc5a8f47283f152 100644
 --- a/net/minecraft/world/entity/animal/sniffer/Sniffer.java
 +++ b/net/minecraft/world/entity/animal/sniffer/Sniffer.java
-@@ -498,7 +498,7 @@ public class Sniffer extends Animal {
+@@ -504,7 +504,7 @@ public class Sniffer extends Animal {
  
      @Override
      public Brain<Sniffer> getBrain() {
@@ -2459,7 +2762,7 @@ index 9807d2374332560b05f2b33d24686472fe165dc117936aba451879f54a1d63b9..1199c62b
  
      @Override
 diff --git a/net/minecraft/world/entity/monster/Zoglin.java b/net/minecraft/world/entity/monster/Zoglin.java
-index cd3aebc517f267a0f31c78ef7d8339358e3a3177faac44fc938a56049e12223e..da3d46fc5fa0cb35a5ca04cfc8c9bd2b4398d8984910a14bfaf7b4975c1930ea 100644
+index 98b2657b2bf698c74cd8764899f08d452ec80a379f11dc37080d41194cff3b03..699f08d287b95eede0504760d44a7a62d621e3e5a8a3a636b7d2bed4e7a81c7b 100644
 --- a/net/minecraft/world/entity/monster/Zoglin.java
 +++ b/net/minecraft/world/entity/monster/Zoglin.java
 @@ -242,7 +242,7 @@ public class Zoglin extends Monster implements HoglinBase {
@@ -2472,7 +2775,7 @@ index cd3aebc517f267a0f31c78ef7d8339358e3a3177faac44fc938a56049e12223e..da3d46fc
  
      protected void updateActivity() {
 diff --git a/net/minecraft/world/entity/monster/breeze/Breeze.java b/net/minecraft/world/entity/monster/breeze/Breeze.java
-index 48976beda7595ac18d07673761393258b2744fafe17aba43f04727890898c22a..3ce3bc7afa76b317909d46224900e23d2da0802c4b74ba23745a0088fe59d119 100644
+index 924aef8a359c78aff75038abd5b37c2203f4ccd5d8ec9b6a299bad3bd19c13ac..c19b9a9f14ac480e1090de70eae520848b412e307d5d07a7cff7b6c42fb099ad 100644
 --- a/net/minecraft/world/entity/monster/breeze/Breeze.java
 +++ b/net/minecraft/world/entity/monster/breeze/Breeze.java
 @@ -86,7 +86,7 @@ public class Breeze extends Monster {
@@ -2485,7 +2788,7 @@ index 48976beda7595ac18d07673761393258b2744fafe17aba43f04727890898c22a..3ce3bc7a
  
      @Override
 diff --git a/net/minecraft/world/entity/monster/creaking/Creaking.java b/net/minecraft/world/entity/monster/creaking/Creaking.java
-index fc679d8bcb124bf8c221c7f4c4a86d7de7ed007df20e7711655f7e4945dfead2..f7a0d0a57c2a5dc964c57adc2595a8d850b94e7a6d62dbcb961554ba46516610 100644
+index fad4fb7c45492c8bb647cd40676640a7bdecae74f874d75818386947d3640b70..14455475ce49bbcebf69fe6de29fb4b74416ce0c6e0b1531732b852917354077 100644
 --- a/net/minecraft/world/entity/monster/creaking/Creaking.java
 +++ b/net/minecraft/world/entity/monster/creaking/Creaking.java
 @@ -212,7 +212,7 @@ public class Creaking extends Monster {
@@ -2537,7 +2840,7 @@ index 414348841ac1e6b58d19525877eef239b2b44afb6bd361c7a9d4d635d663c090..ce8a6fa0
  
      @Override
 diff --git a/net/minecraft/world/entity/monster/piglin/PiglinAi.java b/net/minecraft/world/entity/monster/piglin/PiglinAi.java
-index e2778dfc570496440d03dfacf6fad118c15f2a2f145fcf2d259ba3f3f0049ac2..54608a8160884797e3da2ff86a0502b825c9bc47d445e5927f536e71278783e3 100644
+index af5d52d45e401edba66d0d076e277a491ba7755c342271e8faa1ab72a10c96b0..9059a33bee6865246d56ec69ca2da81f1ae39ecae90952e58a6d22a748cf7793 100644
 --- a/net/minecraft/world/entity/monster/piglin/PiglinAi.java
 +++ b/net/minecraft/world/entity/monster/piglin/PiglinAi.java
 @@ -185,7 +185,7 @@ public class PiglinAi {
@@ -2611,10 +2914,10 @@ index 322d1d45aa02d8342fb19dc70bb9965f3877ba9495fc27f56d0c45a8c33857d1..d0f55087
                                  });
                                  return true;
 diff --git a/net/minecraft/world/entity/monster/warden/Warden.java b/net/minecraft/world/entity/monster/warden/Warden.java
-index 3afe270893572cac2634e6a02021195e8d4081eb997852621accf2b1eacf84d1..132d7e9c8f7ae32571c5c7270feaca31ce147bcaf1dc844654db64b3b5d00788 100644
+index 9d5346b5e56d0936a591cde26a509400b2eb5e64cd84b42c3be0b610c7f928d0..84c093b46ea58b7d02147763b7c8f244c7015470e3a4f29fad0e008435a6d0ab 100644
 --- a/net/minecraft/world/entity/monster/warden/Warden.java
 +++ b/net/minecraft/world/entity/monster/warden/Warden.java
-@@ -399,7 +399,7 @@ public class Warden extends Monster implements VibrationSystem {
+@@ -400,7 +400,7 @@ public class Warden extends Monster implements VibrationSystem {
  
      @Override
      public Brain<Warden> getBrain() {
@@ -2624,10 +2927,10 @@ index 3afe270893572cac2634e6a02021195e8d4081eb997852621accf2b1eacf84d1..132d7e9c
  
      @Override
 diff --git a/net/minecraft/world/entity/npc/villager/Villager.java b/net/minecraft/world/entity/npc/villager/Villager.java
-index 26bea687a34de5fd28f4107d293efa6271c947be7465085e85651fbaa0584961..a90326241dd2fb2e517c28cd6d5c288167726741d26f8856b406a4b4b00c43c0 100644
+index 17843612099c3198253c84104ee12726657d5c98c7db263bcacecf9e70432b03..81b974b53511c2c7d0445dc42f117d079bc017075097360cad7776c5e199acc3 100644
 --- a/net/minecraft/world/entity/npc/villager/Villager.java
 +++ b/net/minecraft/world/entity/npc/villager/Villager.java
-@@ -195,7 +195,7 @@ public class Villager extends AbstractVillager implements VillagerDataHolder, Re
+@@ -194,7 +194,7 @@ public class Villager extends AbstractVillager implements VillagerDataHolder, Re
  
      @Override
      public Brain<Villager> getBrain() {
@@ -2650,7 +2953,7 @@ index ba1d3da850343ffb533ef1ea608db171af99becbe96e7cc9cc091d54916317e8..99f81bd6
              )
              .reversed();
 diff --git a/net/minecraft/world/item/AdventureModePredicate.java b/net/minecraft/world/item/AdventureModePredicate.java
-index 5634d095a4a6fab38d6a3b978dd133f09411ab763b9ec49c99fe0f19a50cac85..91a3e4547ca14d980a2b42c7d64fcdef1b2e4b10d1e9714341f545bc8ab37867 100644
+index 0eb1918a4f632996624e5087d13588f4f845cb4c5a6699080faf89ed3c3644de..961dbe32e11c7fb7281bfb297550d50cc5afa23e5a24321250c4b114ff4f19be 100644
 --- a/net/minecraft/world/item/AdventureModePredicate.java
 +++ b/net/minecraft/world/item/AdventureModePredicate.java
 @@ -129,7 +129,7 @@ public class AdventureModePredicate {
@@ -2662,8 +2965,20 @@ index 5634d095a4a6fab38d6a3b978dd133f09411ab763b9ec49c99fe0f19a50cac85..91a3e454
          }).toList();
      }
  
+diff --git a/net/minecraft/world/item/BundleItem.java b/net/minecraft/world/item/BundleItem.java
+index d187fee853ccdcc49f2740531701f08230fced40fe44e7535befcf6f0c1bb6f9..edd3184a5f206bf7fd0d4f0c8b056beed22f291e0dddbbb2beea81cffb51693c 100644
+--- a/net/minecraft/world/item/BundleItem.java
++++ b/net/minecraft/world/item/BundleItem.java
+@@ -46,7 +46,6 @@ public class BundleItem extends Item {
+         return switch (contents.weight()) {
+             case DataResult.Success<Fraction> success -> (Fraction)success.value();
+             case DataResult.Error<?> error -> Fraction.ONE;
+-            default -> throw new MatchException(null, null);
+         };
+     }
+ 
 diff --git a/net/minecraft/world/item/HoneycombItem.java b/net/minecraft/world/item/HoneycombItem.java
-index 07f0bb8384f265ab0c55ce85c8fd9871ae5a5da8f7da5946d2fce9cbbbcb2486..8886c856213eb61543b33852cc0e3bdfb7febda8a91fe907fcb025254db814cf 100644
+index 81223d350f5831de20269cbb39ae1db8681e1c5344a4a0ce00fe95fc6d2f6198..5a9d49612ef307cf980b0aafde9839c76dcfabb758016afdaf8fd50c8c0610da 100644
 --- a/net/minecraft/world/item/HoneycombItem.java
 +++ b/net/minecraft/world/item/HoneycombItem.java
 @@ -74,7 +74,7 @@ public class HoneycombItem extends Item implements SignApplicator {
@@ -2693,7 +3008,7 @@ index 9007ced69525223fbce6b96e4f3f955086184e6dd800ca70bb8f5b300cb680ba..34210beb
                  Entity otherEntity = hitResult.getEntity();
                  if (otherEntity instanceof EnderDragonPart dragonPart) {
 diff --git a/net/minecraft/world/item/component/PiercingWeapon.java b/net/minecraft/world/item/component/PiercingWeapon.java
-index a2bdcd7aed6830d174448fad7abd176db095cfc58475232b607926bb08c74d53..fdc1a30106fd679950f9aa6ada260de238a7d061c18730a57863b3a9ed4f7e8f 100644
+index 0fb23cad1a23575ded9b450bb81fa675bcdbfbbcd1ac16c549649dd3c6f9e453..379ceea0e01872ac81fd7319956e5584718189cb1dffdcdbeffce4861ec88a6f 100644
 --- a/net/minecraft/world/item/component/PiercingWeapon.java
 +++ b/net/minecraft/world/item/component/PiercingWeapon.java
 @@ -114,10 +114,10 @@ public record PiercingWeapon(
@@ -2709,6 +3024,19 @@ index a2bdcd7aed6830d174448fad7abd176db095cfc58475232b607926bb08c74d53..fdc1a301
          })) {
              hitSomething |= attacker.stabAttack(
                  hand, hitResult.getEntity(), damage, true, this.dealsKnockback, this.dismounts
+diff --git a/net/minecraft/world/item/crafting/RecipeHolder.java b/net/minecraft/world/item/crafting/RecipeHolder.java
+index 27b052e6b77960e873093e23cac2a1ba8acbfc71d9aff9dcc9366f32053cf513..64a90aa73d169e29fe01efff93b1ac71a8d26c69be017ec64aa68c1918c4868c 100644
+--- a/net/minecraft/world/item/crafting/RecipeHolder.java
++++ b/net/minecraft/world/item/crafting/RecipeHolder.java
+@@ -16,7 +16,7 @@ public record RecipeHolder<T extends Recipe<?>>(ResourceKey<Recipe<?>> id, T val
+     );
+ 
+     public static <T extends Recipe<?>> RecipeHolder<T> wrap(final Holder.Reference<T> holder) {
+-        ResourceKey<Recipe<?>> key = holder.key();
++        ResourceKey<Recipe<?>> key = (ResourceKey<Recipe<?>>)holder.key();
+         return new RecipeHolder<>(key, holder.value());
+     }
+ 
 diff --git a/net/minecraft/world/item/crafting/RecipeMap.java b/net/minecraft/world/item/crafting/RecipeMap.java
 index 9bbaee8ae296d0167b8664ee79b335782b58b0889011a09accba61f8ca2bc45b..120796c7a44a6665fc79c6a9d8fd0e557feebe2392d8947d29d502845a9fed16 100644
 --- a/net/minecraft/world/item/crafting/RecipeMap.java
@@ -2723,10 +3051,10 @@ index 9bbaee8ae296d0167b8664ee79b335782b58b0889011a09accba61f8ca2bc45b..120796c7
  
      public Collection<RecipeHolder<?>> values() {
 diff --git a/net/minecraft/world/level/biome/Climate.java b/net/minecraft/world/level/biome/Climate.java
-index e8fa4dc9e74edb9c522713a68354d0229cdc729381cedcdedc94ed138dc6db26..6fa0581ef65fd4fa230004c1f41f7a79d699e4a9e86fc56d88ac876b864fd2c8 100644
+index 76fe6ac361b094b9000893ce25a2e76b21eb62f96a1fad5dd09cbe5a1d39fa41..62efccfd226fd2a91eb4620dbfbcbe9711da3c6ceba0cc0446b7b14c0342c8d1 100644
 --- a/net/minecraft/world/level/biome/Climate.java
 +++ b/net/minecraft/world/level/biome/Climate.java
-@@ -305,7 +305,7 @@ public class Climate {
+@@ -347,7 +347,7 @@ public class Climate {
              }
  
              List<Climate.RTree.Leaf<T>> leaves = values.stream().map(p -> {
@@ -2747,24 +3075,255 @@ index a26d30be528d3a36ae47fe4b26909b14423b7b03cae2c316ad8b873b48a38a8e..328b527e
 +        return expected == actual ? (BlockEntityTicker<A>)ticker : null;
      }
  }
-diff --git a/net/minecraft/world/level/block/Block.java b/net/minecraft/world/level/block/Block.java
-index f302191e7ef0fd279440370f809ee707bfc82614b57e9528504d81003069e248..30805ac033219cc2e7006ee083ab450e0ec8a28bb4f24ca33f4cd9331374ca83 100644
---- a/net/minecraft/world/level/block/Block.java
-+++ b/net/minecraft/world/level/block/Block.java
-@@ -690,7 +690,7 @@ public class Block extends BlockBehaviour implements ItemLike {
-     private static <S extends StateHolder<?, S>, T extends Comparable<T>> S setValueHelper(
-         final S state, final Property<T> property, final Object value
-     ) {
--        return state.setValue(property, (Comparable)value);
-+        return state.setValue(property, (T)value);
-     }
+diff --git a/net/minecraft/world/level/block/BaseRailBlock.java b/net/minecraft/world/level/block/BaseRailBlock.java
+index e536bf046dc7fc0f38febf8ea7fc54d194075ba5bb4438f6947438ad56bfdbb0..a483b9d51c1cbd043c193a0c4550c70727a73d436a4c156b3e3dd6231b3b3841 100644
+--- a/net/minecraft/world/level/block/BaseRailBlock.java
++++ b/net/minecraft/world/level/block/BaseRailBlock.java
+@@ -159,84 +159,42 @@ public abstract class BaseRailBlock extends Block implements SimpleWaterloggedBl
  
-     @Deprecated
+     protected RailShape rotate(final RailShape shape, final Rotation rotation) {
+         return switch (rotation) {
+-            case CLOCKWISE_180 -> {
+-                switch (shape) {
+-                    case ASCENDING_EAST:
+-                        yield RailShape.ASCENDING_WEST;
+-                    case ASCENDING_WEST:
+-                        yield RailShape.ASCENDING_EAST;
+-                    case ASCENDING_NORTH:
+-                        yield RailShape.ASCENDING_SOUTH;
+-                    case ASCENDING_SOUTH:
+-                        yield RailShape.ASCENDING_NORTH;
+-                    case NORTH_SOUTH:
+-                        yield RailShape.NORTH_SOUTH;
+-                    case EAST_WEST:
+-                        yield RailShape.EAST_WEST;
+-                    case SOUTH_EAST:
+-                        yield RailShape.NORTH_WEST;
+-                    case SOUTH_WEST:
+-                        yield RailShape.NORTH_EAST;
+-                    case NORTH_WEST:
+-                        yield RailShape.SOUTH_EAST;
+-                    case NORTH_EAST:
+-                        yield RailShape.SOUTH_WEST;
+-                    default:
+-                        throw new MatchException(null, null);
+-                }
+-            }
+-            case COUNTERCLOCKWISE_90 -> {
+-                switch (shape) {
+-                    case ASCENDING_EAST:
+-                        yield RailShape.ASCENDING_NORTH;
+-                    case ASCENDING_WEST:
+-                        yield RailShape.ASCENDING_SOUTH;
+-                    case ASCENDING_NORTH:
+-                        yield RailShape.ASCENDING_WEST;
+-                    case ASCENDING_SOUTH:
+-                        yield RailShape.ASCENDING_EAST;
+-                    case NORTH_SOUTH:
+-                        yield RailShape.EAST_WEST;
+-                    case EAST_WEST:
+-                        yield RailShape.NORTH_SOUTH;
+-                    case SOUTH_EAST:
+-                        yield RailShape.NORTH_EAST;
+-                    case SOUTH_WEST:
+-                        yield RailShape.SOUTH_EAST;
+-                    case NORTH_WEST:
+-                        yield RailShape.SOUTH_WEST;
+-                    case NORTH_EAST:
+-                        yield RailShape.NORTH_WEST;
+-                    default:
+-                        throw new MatchException(null, null);
+-                }
+-            }
+-            case CLOCKWISE_90 -> {
+-                switch (shape) {
+-                    case ASCENDING_EAST:
+-                        yield RailShape.ASCENDING_SOUTH;
+-                    case ASCENDING_WEST:
+-                        yield RailShape.ASCENDING_NORTH;
+-                    case ASCENDING_NORTH:
+-                        yield RailShape.ASCENDING_EAST;
+-                    case ASCENDING_SOUTH:
+-                        yield RailShape.ASCENDING_WEST;
+-                    case NORTH_SOUTH:
+-                        yield RailShape.EAST_WEST;
+-                    case EAST_WEST:
+-                        yield RailShape.NORTH_SOUTH;
+-                    case SOUTH_EAST:
+-                        yield RailShape.SOUTH_WEST;
+-                    case SOUTH_WEST:
+-                        yield RailShape.NORTH_WEST;
+-                    case NORTH_WEST:
+-                        yield RailShape.NORTH_EAST;
+-                    case NORTH_EAST:
+-                        yield RailShape.SOUTH_EAST;
+-                    default:
+-                        throw new MatchException(null, null);
+-                }
+-            }
++            case CLOCKWISE_180 -> switch (shape) {
++                case ASCENDING_EAST -> RailShape.ASCENDING_WEST;
++                case ASCENDING_WEST -> RailShape.ASCENDING_EAST;
++                case ASCENDING_NORTH -> RailShape.ASCENDING_SOUTH;
++                case ASCENDING_SOUTH -> RailShape.ASCENDING_NORTH;
++                case NORTH_SOUTH -> RailShape.NORTH_SOUTH;
++                case EAST_WEST -> RailShape.EAST_WEST;
++                case SOUTH_EAST -> RailShape.NORTH_WEST;
++                case SOUTH_WEST -> RailShape.NORTH_EAST;
++                case NORTH_WEST -> RailShape.SOUTH_EAST;
++                case NORTH_EAST -> RailShape.SOUTH_WEST;
++            };
++            case COUNTERCLOCKWISE_90 -> switch (shape) {
++                case ASCENDING_EAST -> RailShape.ASCENDING_NORTH;
++                case ASCENDING_WEST -> RailShape.ASCENDING_SOUTH;
++                case ASCENDING_NORTH -> RailShape.ASCENDING_WEST;
++                case ASCENDING_SOUTH -> RailShape.ASCENDING_EAST;
++                case NORTH_SOUTH -> RailShape.EAST_WEST;
++                case EAST_WEST -> RailShape.NORTH_SOUTH;
++                case SOUTH_EAST -> RailShape.NORTH_EAST;
++                case SOUTH_WEST -> RailShape.SOUTH_EAST;
++                case NORTH_WEST -> RailShape.SOUTH_WEST;
++                case NORTH_EAST -> RailShape.NORTH_WEST;
++            };
++            case CLOCKWISE_90 -> switch (shape) {
++                case ASCENDING_EAST -> RailShape.ASCENDING_SOUTH;
++                case ASCENDING_WEST -> RailShape.ASCENDING_NORTH;
++                case ASCENDING_NORTH -> RailShape.ASCENDING_EAST;
++                case ASCENDING_SOUTH -> RailShape.ASCENDING_WEST;
++                case NORTH_SOUTH -> RailShape.EAST_WEST;
++                case EAST_WEST -> RailShape.NORTH_SOUTH;
++                case SOUTH_EAST -> RailShape.SOUTH_WEST;
++                case SOUTH_WEST -> RailShape.NORTH_WEST;
++                case NORTH_WEST -> RailShape.NORTH_EAST;
++                case NORTH_EAST -> RailShape.SOUTH_EAST;
++            };
+             default -> shape;
+         };
+     }
+@@ -249,10 +207,6 @@ public abstract class BaseRailBlock extends Block implements SimpleWaterloggedBl
+                         yield RailShape.ASCENDING_SOUTH;
+                     case ASCENDING_SOUTH:
+                         yield RailShape.ASCENDING_NORTH;
+-                    case NORTH_SOUTH:
+-                    case EAST_WEST:
+-                    default:
+-                        yield shape;
+                     case SOUTH_EAST:
+                         yield RailShape.NORTH_EAST;
+                     case SOUTH_WEST:
+@@ -261,6 +215,10 @@ public abstract class BaseRailBlock extends Block implements SimpleWaterloggedBl
+                         yield RailShape.SOUTH_WEST;
+                     case NORTH_EAST:
+                         yield RailShape.SOUTH_EAST;
++                    case NORTH_SOUTH:
++                    case EAST_WEST:
++                    default:
++                        yield shape;
+                 }
+             }
+             case FRONT_BACK -> {
+@@ -269,12 +227,6 @@ public abstract class BaseRailBlock extends Block implements SimpleWaterloggedBl
+                         yield RailShape.ASCENDING_WEST;
+                     case ASCENDING_WEST:
+                         yield RailShape.ASCENDING_EAST;
+-                    case ASCENDING_NORTH:
+-                    case ASCENDING_SOUTH:
+-                    case NORTH_SOUTH:
+-                    case EAST_WEST:
+-                    default:
+-                        yield shape;
+                     case SOUTH_EAST:
+                         yield RailShape.SOUTH_WEST;
+                     case SOUTH_WEST:
+@@ -283,6 +235,12 @@ public abstract class BaseRailBlock extends Block implements SimpleWaterloggedBl
+                         yield RailShape.NORTH_EAST;
+                     case NORTH_EAST:
+                         yield RailShape.NORTH_WEST;
++                    case ASCENDING_NORTH:
++                    case ASCENDING_SOUTH:
++                    case NORTH_SOUTH:
++                    case EAST_WEST:
++                    default:
++                        yield shape;
+                 }
+             }
+             default -> shape;
+diff --git a/net/minecraft/world/level/block/Rotation.java b/net/minecraft/world/level/block/Rotation.java
+index 1d7caff8f49719f471181d7f57212a07774467472eb488d147abe726c4852ae6..a5e18dfbe107754679fa449b5d1755c41bd71ab66af188d23b72c4a345d30bff 100644
+--- a/net/minecraft/world/level/block/Rotation.java
++++ b/net/minecraft/world/level/block/Rotation.java
+@@ -37,48 +37,24 @@ public enum Rotation implements StringRepresentable {
+ 
+     public Rotation getRotated(final Rotation rot) {
+         return switch (rot) {
+-            case CLOCKWISE_90 -> {
+-                switch (this) {
+-                    case NONE:
+-                        yield CLOCKWISE_90;
+-                    case CLOCKWISE_90:
+-                        yield CLOCKWISE_180;
+-                    case CLOCKWISE_180:
+-                        yield COUNTERCLOCKWISE_90;
+-                    case COUNTERCLOCKWISE_90:
+-                        yield NONE;
+-                    default:
+-                        throw new MatchException(null, null);
+-                }
+-            }
+-            case CLOCKWISE_180 -> {
+-                switch (this) {
+-                    case NONE:
+-                        yield CLOCKWISE_180;
+-                    case CLOCKWISE_90:
+-                        yield COUNTERCLOCKWISE_90;
+-                    case CLOCKWISE_180:
+-                        yield NONE;
+-                    case COUNTERCLOCKWISE_90:
+-                        yield CLOCKWISE_90;
+-                    default:
+-                        throw new MatchException(null, null);
+-                }
+-            }
+-            case COUNTERCLOCKWISE_90 -> {
+-                switch (this) {
+-                    case NONE:
+-                        yield COUNTERCLOCKWISE_90;
+-                    case CLOCKWISE_90:
+-                        yield NONE;
+-                    case CLOCKWISE_180:
+-                        yield CLOCKWISE_90;
+-                    case COUNTERCLOCKWISE_90:
+-                        yield CLOCKWISE_180;
+-                    default:
+-                        throw new MatchException(null, null);
+-                }
+-            }
++            case CLOCKWISE_90 -> switch (this) {
++                case NONE -> CLOCKWISE_90;
++                case CLOCKWISE_90 -> CLOCKWISE_180;
++                case CLOCKWISE_180 -> COUNTERCLOCKWISE_90;
++                case COUNTERCLOCKWISE_90 -> NONE;
++            };
++            case CLOCKWISE_180 -> switch (this) {
++                case NONE -> CLOCKWISE_180;
++                case CLOCKWISE_90 -> COUNTERCLOCKWISE_90;
++                case CLOCKWISE_180 -> NONE;
++                case COUNTERCLOCKWISE_90 -> CLOCKWISE_90;
++            };
++            case COUNTERCLOCKWISE_90 -> switch (this) {
++                case NONE -> COUNTERCLOCKWISE_90;
++                case CLOCKWISE_90 -> NONE;
++                case CLOCKWISE_180 -> CLOCKWISE_90;
++                case COUNTERCLOCKWISE_90 -> CLOCKWISE_180;
++            };
+             default -> this;
+         };
+     }
 diff --git a/net/minecraft/world/level/block/entity/TestInstanceBlockEntity.java b/net/minecraft/world/level/block/entity/TestInstanceBlockEntity.java
-index 5fdfe1fde3b3d16777b7d71ea6e64106ecfe0bc6759de82ca1856c09bcd4ca21..fee9b158cccc560cb12f934d44dcff1955dd2c844fab27bc250054d856f6468d 100644
+index d441e6583b4cdf60dd5a9d5179bfdfbc9b8c1e629c0cf6a05645d56fd281a306..b1fcd6ca8381d2fd3df6413eb248959cc2291bae21c47d1462fb50f680788b30 100644
 --- a/net/minecraft/world/level/block/entity/TestInstanceBlockEntity.java
 +++ b/net/minecraft/world/level/block/entity/TestInstanceBlockEntity.java
-@@ -126,7 +126,7 @@ public class TestInstanceBlockEntity extends BlockEntity implements BoundingBoxR
+@@ -124,7 +124,7 @@ public class TestInstanceBlockEntity extends BlockEntity implements BoundingBoxR
      }
  
      public Component getTestName() {
@@ -2774,10 +3333,10 @@ index 5fdfe1fde3b3d16777b7d71ea6e64106ecfe0bc6759de82ca1856c09bcd4ca21..fee9b158
          }).orElse(INVALID_TEST_NAME);
      }
 diff --git a/net/minecraft/world/level/dimension/end/EnderDragonFight.java b/net/minecraft/world/level/dimension/end/EnderDragonFight.java
-index 82bed4c20893eb70c281de95d99f7a75f21339f3dc19c535c68a94cc99e0a42a..7ca86dcbfbf2b1a4cf29958ef5da93fb047702408b6c33e42cbf50592b0600ea 100644
+index cf3d7280b429113fe503b7b2b89884168a0e10058ba8909f019114385d5601ec..bd1c991bd6109796978843b6bb9c1a2d94dcad5bae9b76226b351eb9bbff87a8 100644
 --- a/net/minecraft/world/level/dimension/end/EnderDragonFight.java
 +++ b/net/minecraft/world/level/dimension/end/EnderDragonFight.java
-@@ -56,6 +56,7 @@ import net.minecraft.world.level.block.state.pattern.BlockPatternBuilder;
+@@ -55,6 +55,7 @@ import net.minecraft.world.level.block.state.pattern.BlockPatternBuilder;
  import net.minecraft.world.level.block.state.predicate.BlockPredicate;
  import net.minecraft.world.level.chunk.LevelChunk;
  import net.minecraft.world.level.chunk.status.ChunkStatus;
@@ -2785,7 +3344,7 @@ index 82bed4c20893eb70c281de95d99f7a75f21339f3dc19c535c68a94cc99e0a42a..7ca86dcb
  import net.minecraft.world.level.levelgen.Heightmap;
  import net.minecraft.world.level.levelgen.feature.EndSpikeFeature;
  import net.minecraft.world.level.levelgen.feature.Feature;
-@@ -132,7 +133,7 @@ public class EnderDragonFight extends SavedData {
+@@ -131,7 +132,7 @@ public class EnderDragonFight extends SavedData {
                      Codec.list(Codec.INT).lenientOptionalFieldOf("gateways", new ArrayList<>()).forGetter(fight -> {
                          return fight.gateways;
                      }),
@@ -2807,19 +3366,158 @@ index 846d6c0df142c6bb8f30f332fd1f26c9d3d8597a67fda69b05eea3db310d3d1a..165e662d
      public static final SavedDataType<GameRuleMap> TYPE = new SavedDataType<>(
          Identifier.withDefaultNamespace("game_rules"), GameRuleMap::of, CODEC, DataFixTypes.SAVED_DATA_GAME_RULES
      );
-diff --git a/net/minecraft/world/level/levelgen/feature/MultifaceGrowthFeature.java b/net/minecraft/world/level/levelgen/feature/MultifaceGrowthFeature.java
-index fc630f36216220eef1c2b29eb81f627fac665510373613b1fe5d76eb42a83a75..f61079e0301520866a4edbf740115579de0fcf9928d4e6dfbb5e6ad3a04d8244 100644
---- a/net/minecraft/world/level/levelgen/feature/MultifaceGrowthFeature.java
-+++ b/net/minecraft/world/level/levelgen/feature/MultifaceGrowthFeature.java
-@@ -86,7 +86,7 @@ public record MultifaceGrowthFeature(
-         } else if (!(this.placeBlock instanceof MultifaceSpreadeableBlock placerBlock)) {
-             return false;
-         } else {
--            List var13 = this.getShuffledDirections(random);
-+            List<Direction> var13 = this.getShuffledDirections(random);
-             if (this.placeGrowthIfPossible(placerBlock, level, origin, level.getBlockState(origin), random, var13)) {
-                 return true;
+diff --git a/net/minecraft/world/level/levelgen/densityfunction/DensityFunction.java b/net/minecraft/world/level/levelgen/densityfunction/DensityFunction.java
+index 51765c5a82b2155aba1eff6a3cef6732d6b7902ef69ee52fc9315920f2cb6b20..1cb5eb21370f64c88d536d164eb5c6eeb9d95177a4f9a6778708d1560069885c 100644
+--- a/net/minecraft/world/level/levelgen/densityfunction/DensityFunction.java
++++ b/net/minecraft/world/level/levelgen/densityfunction/DensityFunction.java
+@@ -28,7 +28,6 @@ public interface DensityFunction {
+             return switch (holder) {
+                 case Holder.Direct<DensityFunction> direct -> (DensityFunction)direct.value();
+                 case Holder.Reference<DensityFunction> reference -> new DensityFunctions.HolderHolder(reference);
+-                default -> throw new MatchException(null, null);
+             };
+         }, value -> {
+             return switch (value) {
+diff --git a/net/minecraft/world/level/levelgen/densityfunction/generator/GradientFunction.java b/net/minecraft/world/level/levelgen/densityfunction/generator/GradientFunction.java
+index 62acd908c2901580f381b2fe6afad7b1cb5b77190ca65a7def85edf89605ee7f..322888f00121c7aa30f571d1c7382d886f1f0ba680fbe03003a4f0e7c4060718 100644
+--- a/net/minecraft/world/level/levelgen/densityfunction/generator/GradientFunction.java
++++ b/net/minecraft/world/level/levelgen/densityfunction/generator/GradientFunction.java
+@@ -148,7 +148,6 @@ public record GradientFunction(
+                 return switch (coordinate) {
+                     case GradientFunction.Coordinate.Absolute absolute -> Either.left(absolute);
+                     case GradientFunction.Coordinate.YAnchor yAnchor -> Either.right(yAnchor);
+-                    default -> throw new MatchException(null, null);
+                 };
+             });
+ 
+diff --git a/net/minecraft/world/level/levelgen/densityfunction/op/SplineFunction.java b/net/minecraft/world/level/levelgen/densityfunction/op/SplineFunction.java
+index 3acceff2fdefacc621a56aa5d87d33dd426523c0cc4500552c3d745652550aac..8d033d8b9bcfbc0a378322825305a944a20aaf71c0110ecb11d67adffd7ea119 100644
+--- a/net/minecraft/world/level/levelgen/densityfunction/op/SplineFunction.java
++++ b/net/minecraft/world/level/levelgen/densityfunction/op/SplineFunction.java
+@@ -37,7 +37,6 @@ public record SplineFunction(CubicSpline<SplineFunction.Coordinate> spline) impl
+             case CubicSpline.Multipoint<SplineFunction.Coordinate> multipoint -> new SplineFunction.Sampler(
+                 context, multipoint
+             );
+-            default -> throw new MatchException(null, null);
+         };
+     }
+ 
+diff --git a/net/minecraft/world/level/levelgen/material/condition/MaterialCondition.java b/net/minecraft/world/level/levelgen/material/condition/MaterialCondition.java
+index 9dfc131661461e0f0ea5f7f8b79111ef3d699d284c24ed6eb8e304052f379bea..1c30ec5e4af975e884da354bc433c9df3ee915885e84424905600cba3fc37328 100644
+--- a/net/minecraft/world/level/levelgen/material/condition/MaterialCondition.java
++++ b/net/minecraft/world/level/levelgen/material/condition/MaterialCondition.java
+@@ -18,7 +18,6 @@ public interface MaterialCondition {
+             return switch (holder) {
+                 case Holder.Direct<MaterialCondition> direct -> (MaterialCondition)direct.value();
+                 case Holder.Reference<MaterialCondition> reference -> new MaterialCondition.HolderHolder(reference);
+-                default -> throw new MatchException(null, null);
+             };
+         }, value -> {
+             return switch (value) {
+diff --git a/net/minecraft/world/level/levelgen/material/rule/MaterialRule.java b/net/minecraft/world/level/levelgen/material/rule/MaterialRule.java
+index d0111be3ff662b5dbf29ca08fe8887972e3b0973e94a8de3cec94f7a0a3da40b..fccdd9a62a188db0a93edf1d93d383cdd556d27e2a5706d54915a327487d39b2 100644
+--- a/net/minecraft/world/level/levelgen/material/rule/MaterialRule.java
++++ b/net/minecraft/world/level/levelgen/material/rule/MaterialRule.java
+@@ -18,7 +18,6 @@ public interface MaterialRule {
+         return switch (holder) {
+             case Holder.Direct<MaterialRule> direct -> (MaterialRule)direct.value();
+             case Holder.Reference<MaterialRule> reference -> new MaterialRule.HolderHolder(reference);
+-            default -> throw new MatchException(null, null);
+         };
+     }, value -> {
+         return switch (value) {
+diff --git a/net/minecraft/world/level/storage/TagValueInput.java b/net/minecraft/world/level/storage/TagValueInput.java
+index 0a8c09061fd1a79a8887968721b46605ed4699348c2b2e5ee746026e855736bc..0b47fb163d3c55132d21f9867741557479f0c7cbf330b1aa5508726cd8ff2949 100644
+--- a/net/minecraft/world/level/storage/TagValueInput.java
++++ b/net/minecraft/world/level/storage/TagValueInput.java
+@@ -66,7 +66,6 @@ public class TagValueInput implements ValueInput {
+                 this.problemReporter.report(new TagValueInput.DecodeFromFieldFailedProblem(name, tag, error));
+                 yield error.partialValue();
              }
+-            default -> throw new MatchException(null, null);
+         };
+     }
+ 
+@@ -82,7 +81,6 @@ public class TagValueInput implements ValueInput {
+                 this.problemReporter.report(new TagValueInput.DecodeFromMapFailedProblem(error));
+                 yield error.partialValue();
+             }
+-            default -> throw new MatchException(null, null);
+         };
+     }
+ 
+@@ -444,7 +442,6 @@ public class TagValueInput implements ValueInput {
+                         this.reportIndexUnwrapProblem((int)index, value, error);
+                         yield error.partialValue().orElse(null);
+                     }
+-                    default -> throw new MatchException(null, null);
+                 });
+             }).filter(Objects::nonNull);
+         }
+@@ -469,8 +466,6 @@ public class TagValueInput implements ValueInput {
+                                 }
+ 
+                                 return error.partialValue().get();
+-                            default:
+-                                throw new MatchException(null, null);
+                         }
+                     }
+ 
+diff --git a/net/minecraft/world/level/storage/TagValueOutput.java b/net/minecraft/world/level/storage/TagValueOutput.java
+index e54d345ef4433a71d1047a33006b8d7d788ce216c4ff9447b6661c642fadaacf..fe949e84454d7b920ddf5a70adaa961d0a8771637fd2eb591118b510fc033f90 100644
+--- a/net/minecraft/world/level/storage/TagValueOutput.java
++++ b/net/minecraft/world/level/storage/TagValueOutput.java
+@@ -47,8 +47,6 @@ public class TagValueOutput implements ValueOutput {
+                     this.output.put(name, partial);
+                 });
+                 break;
+-            default:
+-                throw new MatchException(null, null);
+         }
+     }
+ 
+@@ -71,8 +69,6 @@ public class TagValueOutput implements ValueOutput {
+                     this.output.merge((CompoundTag)partial);
+                 });
+                 break;
+-            default:
+-                throw new MatchException(null, null);
+         }
+     }
+ 
+@@ -256,8 +252,6 @@ public class TagValueOutput implements ValueOutput {
+                     this.problemReporter.report(new TagValueOutput.EncodeToListFailedProblem(this.name, value, error));
+                     error.partialValue().ifPresent(this.output::add);
+                     break;
+-                default:
+-                    throw new MatchException(null, null);
+             }
+         }
+ 
+diff --git a/net/minecraft/world/level/storage/loot/FloatRangePredicate.java b/net/minecraft/world/level/storage/loot/FloatRangePredicate.java
+index f3ee4b6531cf879ac2d542901e62112a958111429d684f6b6df8958388e94b33..8fce5b1c26cfed08147dc56833e3f2cd9f5a5b6d57635793bfa8f54b33e4bbd7 100644
+--- a/net/minecraft/world/level/storage/loot/FloatRangePredicate.java
++++ b/net/minecraft/world/level/storage/loot/FloatRangePredicate.java
+@@ -26,7 +26,6 @@ public sealed interface FloatRangePredicate
+         return switch (range) {
+             case FloatRangePredicate.Point point -> Either.left(point);
+             case FloatRangePredicate.Line line -> Either.right(line);
+-            default -> throw new MatchException(null, null);
+         };
+     });
+ 
+diff --git a/net/minecraft/world/level/storage/loot/IntRangePredicate.java b/net/minecraft/world/level/storage/loot/IntRangePredicate.java
+index cbbef6037f8af12fcef6ec52c0dcd6df0dcf21a648612f4dbf5ae60bbd6eeedc..80504ad24642ccdca255c243369a648b60921dad36536dde33f862f8281cb35c 100644
+--- a/net/minecraft/world/level/storage/loot/IntRangePredicate.java
++++ b/net/minecraft/world/level/storage/loot/IntRangePredicate.java
+@@ -23,7 +23,6 @@ public sealed interface IntRangePredicate extends Validatable permits IntRangePr
+         return switch (range) {
+             case IntRangePredicate.Point point -> Either.left(point);
+             case IntRangePredicate.Line line -> Either.right(line);
+-            default -> throw new MatchException(null, null);
+         };
+     });
+ 
 diff --git a/net/minecraft/world/level/storage/loot/LootContextArg.java b/net/minecraft/world/level/storage/loot/LootContextArg.java
 index 560c7f94ae2feaca5052cd9339359765959912b79475796a9a52411efab02433..c320bc0d58d4b4ff56395ebcc0d2ce4f61e694a7fb52288beb8ab6d798323420 100644
 --- a/net/minecraft/world/level/storage/loot/LootContextArg.java
@@ -2834,10 +3532,10 @@ index 560c7f94ae2feaca5052cd9339359765959912b79475796a9a52411efab02433..c320bc0d
          };
      }
 diff --git a/net/minecraft/world/level/storage/loot/predicates/EnvironmentAttributeCheck.java b/net/minecraft/world/level/storage/loot/predicates/EnvironmentAttributeCheck.java
-index e061ddb4f748a1b6cfbb8d73e58289cd5162108b464da4e130f5217762912e6c..d58deb301f73cb794ad838ac2d495d3623811eadcc430446e2f48bfb42463606 100644
+index 35c52ce7a64a8ebf0dd7612ec1a5dd7ed8660d68e1c2dd1f10f4d8e33f0ef1a9..487a1e968228f96da61ecbdd64f83983258488a3fc4803d9ac549b70f5041d54 100644
 --- a/net/minecraft/world/level/storage/loot/predicates/EnvironmentAttributeCheck.java
 +++ b/net/minecraft/world/level/storage/loot/predicates/EnvironmentAttributeCheck.java
-@@ -22,8 +22,8 @@ public record EnvironmentAttributeCheck<Value>(EnvironmentAttribute<Value> attri
+@@ -23,8 +23,8 @@ public record EnvironmentAttributeCheck<Value>(EnvironmentAttribute<Value> attri
      }
  
      @Override
@@ -2848,3 +3546,27 @@ index e061ddb4f748a1b6cfbb8d73e58289cd5162108b464da4e130f5217762912e6c..d58deb30
      }
  
      @Override
+diff --git a/net/minecraft/world/level/storage/loot/providers/number/floats/ResolvableFloat.java b/net/minecraft/world/level/storage/loot/providers/number/floats/ResolvableFloat.java
+index 1ce0b837ac4f73e750329a40378b084e2a4a6d01527a3701cb0229b30212837d..e4fc0d9d5654f98b0ea1ffd8f1a5a3955f9642b6eed3a6c60308da83dd6396ef 100644
+--- a/net/minecraft/world/level/storage/loot/providers/number/floats/ResolvableFloat.java
++++ b/net/minecraft/world/level/storage/loot/providers/number/floats/ResolvableFloat.java
+@@ -28,7 +28,6 @@ public sealed interface ResolvableFloat permits ResolvableFloat.Constant, Resolv
+         return switch (resolvableNumber) {
+             case ResolvableFloat.Constant constant -> Either.left(constant);
+             case ResolvableFloat.Reference reference -> Either.right(reference);
+-            default -> throw new MatchException(null, null);
+         };
+     }
+ 
+diff --git a/net/minecraft/world/level/storage/loot/providers/number/ints/ResolvableInt.java b/net/minecraft/world/level/storage/loot/providers/number/ints/ResolvableInt.java
+index 0ce5c37853c1d45a38e3749ebf06bb229cefb15210a999d27b389019f1f8f94d..5f1674372e345fb30aba9a1b5e6ac25d94117f776ed568797e90d123720a9d64 100644
+--- a/net/minecraft/world/level/storage/loot/providers/number/ints/ResolvableInt.java
++++ b/net/minecraft/world/level/storage/loot/providers/number/ints/ResolvableInt.java
+@@ -26,7 +26,6 @@ public sealed interface ResolvableInt permits ResolvableInt.Constant, Resolvable
+         return switch (resolvableNumber) {
+             case ResolvableInt.Constant constant -> Either.left(constant);
+             case ResolvableInt.Reference reference -> Either.right(reference);
+-            default -> throw new MatchException(null, null);
+         };
+     }
+ 
